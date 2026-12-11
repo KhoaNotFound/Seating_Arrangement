@@ -267,6 +267,8 @@ textarea { resize: vertical; font-family: var(--sans); }
 .btn.edit-toggle[aria-pressed='true'] { background: var(--select); border-color: var(--select); color: #1f1300; }
 .edit-help { display: none; padding: 0.65rem 0.9rem; border-radius: 10px; border: 2px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); }
 body.is-editing .edit-help { display: block; }
+.edit-help ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+.edit-help li + li { margin-top: 0.3rem; }
 body.is-editing .chart-scroll { border: 2px dashed var(--select); }
 .summary { margin: 0; color: var(--muted); }
 .summary:empty { display: none; }

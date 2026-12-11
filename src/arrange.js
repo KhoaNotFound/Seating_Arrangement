@@ -127,21 +127,12 @@ export function arrange(students, cfg) {
   return { desks, overflow: sorted.slice(i), sortKey, rows, cols, seatsPerDesk };
 }
 
-/** Gợi ý số hàng/cột cho đủ chỗ, ưu tiên vừa với kích thước phòng (mét). */
-export function suggestLayout({ studentCount, seatsPerDesk, roomLength, roomWidth }) {
+/** Giữ số dãy (cột) bàn, tính số hàng và số bàn vừa đủ cho sĩ số. */
+export function suggestLayout({ studentCount, seatsPerDesk, cols }) {
   const spd = clampInt(seatsPerDesk, 1, 4);
+  const c = clampInt(cols, 1, 20);
   const needed = Math.max(1, Math.ceil(studentCount / spd));
-  // Bàn ~0.6 m/chỗ + lối đi 0.8 m; hàng bàn sâu ~1.2 m; chừa 2 m phía trước cho bảng, bàn giáo viên.
-  const deskW = 0.6 * spd + 0.8;
-  const maxCols = roomWidth > 0 ? Math.max(1, Math.floor((roomWidth + 0.8) / deskW)) : 4;
-  const maxRows = roomLength > 0 ? Math.max(1, Math.floor((roomLength - 2) / 1.2)) : 8;
-  let cols = Math.min(maxCols, Math.max(1, Math.ceil(Math.sqrt(needed / 1.5))));
-  let rows = Math.ceil(needed / cols);
-  while (rows > maxRows && cols < maxCols) {
-    cols++;
-    rows = Math.ceil(needed / cols);
-  }
-  return { rows, cols, deskCount: needed, fits: rows <= maxRows && cols <= maxCols };
+  return { rows: Math.ceil(needed / c), cols: c, deskCount: needed };
 }
 
 export function clampInt(v, min, max) {

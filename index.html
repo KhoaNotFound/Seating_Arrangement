@@ -64,8 +64,6 @@
         <section class="card">
           <h2>3. Bố trí phòng</h2>
           <div class="grid2">
-            <div class="field"><label for="roomLength">Chiều dài phòng (m)</label><input id="roomLength" type="number" min="0" step="0.5" data-setting="roomLength" /></div>
-            <div class="field"><label for="roomWidth">Chiều rộng phòng (m)</label><input id="roomWidth" type="number" min="0" step="0.5" data-setting="roomWidth" /></div>
             <div class="field"><label for="rows">Số hàng bàn</label><input id="rows" type="number" min="1" max="30" data-setting="rows" /></div>
             <div class="field"><label for="cols">Số dãy (cột) bàn</label><input id="cols" type="number" min="1" max="20" data-setting="cols" /></div>
             <div class="field"><label for="deskCount">Số bàn sử dụng</label><input id="deskCount" type="number" min="1" data-setting="deskCount" /></div>
@@ -75,7 +73,7 @@
               </select>
             </div>
           </div>
-          <button type="button" class="btn small" id="btnSuggest">Tự tính số hàng, dãy theo sĩ số và kích thước phòng</button>
+          <button type="button" class="btn small" id="btnSuggest">Tự tính số hàng theo sĩ số (giữ số dãy)</button>
           <p class="hint" id="capacityInfo"></p>
         </section>
 
@@ -165,8 +163,11 @@
         </div>
         <p class="summary" id="summary" role="status"></p>
         <div class="edit-help">
-          <b>Đang chỉnh sửa thủ công.</b> Đổi chỗ: bấm chỗ thứ nhất rồi bấm chỗ thứ hai (hoặc kéo thả). Sửa SBD, họ tên: chọn một chỗ, hoặc sửa thẳng trong bảng danh sách bên dưới.
-          Nếu chưa đổi chỗ bằng tay, sửa danh sách xong sơ đồ sẽ tự xếp lại.
+          <b>Đang chỉnh sửa thủ công.</b>
+          <ul>
+            <li><b>Sửa danh sách (trước khi xếp):</b> trong bảng danh sách bên dưới, sửa SBD, họ tên, ngày sinh… nếu file đọc sai; bấm "+ Thêm thí sinh" để thêm người còn thiếu; bấm "Xoá" để bỏ dòng thừa hoặc thí sinh vắng. Khi chưa đổi chỗ bằng tay, sơ đồ tự xếp lại theo danh sách mới.</li>
+            <li><b>Sửa sơ đồ (sau khi xếp):</b> bấm chỗ thứ nhất rồi bấm chỗ thứ hai để đổi chỗ (hoặc kéo thả); chọn một chỗ để sửa thông tin, đưa thí sinh ra khỏi chỗ, hoặc thêm thí sinh vào chỗ trống.</li>
+          </ul>
         </div>
         <div id="warnings" role="alert"></div>
         <div id="seatEditor" class="seat-editor" hidden></div>

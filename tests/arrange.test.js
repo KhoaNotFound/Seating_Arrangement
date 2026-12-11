@@ -59,7 +59,8 @@ test('giới hạn số bàn sử dụng', () => {
 });
 
 test('gợi ý bố trí đủ chỗ', () => {
-  const g = suggestLayout({ studentCount: 24, seatsPerDesk: 2, roomLength: 9, roomWidth: 7 });
-  assert.ok(g.rows * g.cols >= 12);
-  assert.equal(g.deskCount, 12);
+  const g = suggestLayout({ studentCount: 25, seatsPerDesk: 2, cols: 4 });
+  assert.equal(g.cols, 4);
+  assert.equal(g.rows, 4);
+  assert.equal(g.deskCount, 13);
 });

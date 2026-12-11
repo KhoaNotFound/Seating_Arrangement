@@ -14,8 +14,6 @@ const DEFAULTS = {
   roomName: '',
   examDate: '',
   session: '',
-  roomLength: 8,
-  roomWidth: 7,
   rows: 6,
   cols: 6,
   deskCount: 36,
@@ -477,13 +475,13 @@ function bindSettings() {
     const c = state.cfg;
     if (!state.students.length) return toast('Hãy nạp danh sách thí sinh trước.', true);
     if (!confirmDiscard()) return;
-    const g = suggestLayout({ studentCount: state.students.length, seatsPerDesk: c.seatsPerDesk, roomLength: Number(c.roomLength), roomWidth: Number(c.roomWidth) });
+    const g = suggestLayout({ studentCount: state.students.length, seatsPerDesk: c.seatsPerDesk, cols: c.cols });
     Object.assign(c, { rows: g.rows, cols: g.cols, deskCount: g.deskCount });
     fillInputs();
     saveSettings();
     rearrange();
     render();
-    toast(g.fits ? `Đã đặt ${g.rows} hàng × ${g.cols} dãy, dùng ${g.deskCount} bàn.` : `Phòng hơi chật: cần ${g.rows} hàng × ${g.cols} dãy. Hãy kiểm tra lại kích thước phòng.`, !g.fits);
+    toast(`Đã đặt ${g.rows} hàng × ${g.cols} dãy, dùng ${g.deskCount} bàn.`);
   });
   $('#btnReshuffle').addEventListener('click', () => {
     if (!confirmDiscard()) return;
