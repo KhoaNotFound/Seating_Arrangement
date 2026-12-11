@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Xếp chỗ ngồi phòng thi theo số báo danh hoặc số thứ tự, xuất sơ đồ ra PNG, PDF, Word, Excel." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Cg fill='%23fff'%3E%3Crect x='5' y='8' width='9' height='6' rx='1'/%3E%3Crect x='18' y='8' width='9' height='6' rx='1'/%3E%3Crect x='5' y='18' width='9' height='6' rx='1'/%3E%3Crect x='18' y='18' width='9' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E" />
+    <title>Xếp chỗ ngồi phòng thi</title>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <h1>Xếp chỗ ngồi phòng thi</h1>
+        <p class="sub">Theo số báo danh, hoặc số thứ tự khi chưa có SBD. Dữ liệu chỉ xử lý trên máy bạn, không gửi đi và không lưu lại.</p>
+      </div>
+      <div class="header-actions">
+        <div class="fs-control" role="group" aria-label="Cỡ chữ giao diện">
+          <button type="button" class="btn ghost" id="fsDown" title="Giảm cỡ chữ">A−</button>
+          <button type="button" class="btn ghost" id="fsUp" title="Tăng cỡ chữ">A+</button>
+        </div>
+        <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">🌙 Chế độ tối</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel" aria-label="Thiết lập">
+        <section class="card">
+          <h2>1. Danh sách thí sinh</h2>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.ods,.csv,.txt" hidden />
+            <span class="dz-title">Chọn file hoặc kéo thả vào đây</span>
+            <span class="dz-hint">Excel (.xlsx, .xls), .ods, .csv. Cần có cột Họ và tên, và SBD hoặc STT.</span>
+          </label>
+          <div class="row-actions">
+            <button type="button" class="btn small" id="btnTemplate">Tải file mẫu</button>
+            <button type="button" class="btn small" id="btnSample">Dùng dữ liệu thử</button>
+            <button type="button" class="btn small" id="btnPasteToggle">Dán danh sách</button>
+            <button type="button" class="btn small ghost" id="btnClear">Xoá danh sách</button>
+          </div>
+          <div id="pasteBox" class="paste" hidden>
+            <textarea id="pasteText" rows="6" placeholder="Mỗi dòng một thí sinh, ví dụ:&#10;STT	SBD	Họ và tên&#10;1	010001	Nguyễn Văn An&#10;(có thể dán thẳng từ Excel)"></textarea>
+            <button type="button" class="btn small primary" id="btnPasteApply">Dùng danh sách này</button>
+          </div>
+          <div class="field" id="sheetField" hidden>
+            <label for="sheetSelect">Trang tính</label>
+            <select id="sheetSelect"></select>
+          </div>
+          <p class="status" id="listStatus" role="status">Chưa có danh sách.</p>
+        </section>
+
+        <section class="card">
+          <h2>2. Thông tin phòng thi</h2>
+          <p class="hint top">Ô nào bỏ trống sẽ in thành dấu chấm để điền tay.</p>
+          <div class="field"><label for="examName">Kỳ kiểm tra</label><input id="examName" data-setting="examName" placeholder="CUỐI KỲ I, NH 2026-2027" /></div>
+          <div class="field"><label for="school">Hội đồng coi kiểm tra</label><input id="school" data-setting="school" placeholder="TRƯỜNG THCS ..." /></div>
+          <div class="grid2">
+            <div class="field"><label for="roomName">Phòng KT số</label><input id="roomName" data-setting="roomName" placeholder="01" /></div>
+            <div class="field"><label for="subject">Môn</label><input id="subject" data-setting="subject" placeholder="Ngữ văn" /></div>
+            <div class="field"><label for="examDate">Ngày kiểm tra</label><input id="examDate" data-setting="examDate" placeholder="04/01/2027" inputmode="numeric" /></div>
+            <div class="field"><label for="session">Buổi (không bắt buộc)</label><input id="session" data-setting="session" placeholder="Sáng" /></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>3. Bố trí phòng</h2>
+          <div class="grid2">
+            <div class="field"><label for="roomLength">Chiều dài phòng (m)</label><input id="roomLength" type="number" min="0" step="0.5" data-setting="roomLength" /></div>
+            <div class="field"><label for="roomWidth">Chiều rộng phòng (m)</label><input id="roomWidth" type="number" min="0" step="0.5" data-setting="roomWidth" /></div>
+            <div class="field"><label for="rows">Số hàng bàn</label><input id="rows" type="number" min="1" max="30" data-setting="rows" /></div>
+            <div class="field"><label for="cols">Số dãy (cột) bàn</label><input id="cols" type="number" min="1" max="20" data-setting="cols" /></div>
+            <div class="field"><label for="deskCount">Số bàn sử dụng</label><input id="deskCount" type="number" min="1" data-setting="deskCount" /></div>
+            <div class="field"><label for="seatsPerDesk">Số chỗ mỗi bàn</label>
+              <select id="seatsPerDesk" data-setting="seatsPerDesk">
+                <option value="1">1 chỗ</option><option value="2">2 chỗ</option><option value="3">3 chỗ</option><option value="4">4 chỗ</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn small" id="btnSuggest">Tự tính số hàng, dãy theo sĩ số và kích thước phòng</button>
+          <p class="hint" id="capacityInfo"></p>
+        </section>
+
+        <section class="card">
+          <h2>4. Cách xếp</h2>
+          <div class="field"><label for="sortKey">Xếp theo</label>
+            <select id="sortKey" data-setting="sortKey">
+              <option value="auto">Tự động (SBD, nếu chưa có thì STT)</option>
+              <option value="sbd">Số báo danh</option>
+              <option value="stt">Số thứ tự</option>
+              <option value="name">Tên (A → Z)</option>
+              <option value="original">Thứ tự trong file</option>
+              <option value="random">Ngẫu nhiên</option>
+            </select>
+          </div>
+          <div class="field"><label for="fillOrder">Thứ tự điền chỗ</label>
+            <select id="fillOrder" data-setting="fillOrder">
+              <option value="col-snake">Theo dãy dọc, đi ziczac (lên rồi xuống)</option>
+              <option value="col">Theo dãy dọc, luôn từ trên xuống</option>
+              <option value="row-snake">Theo hàng ngang, đi ziczac</option>
+              <option value="row">Theo hàng ngang, luôn từ trái sang</option>
+            </select>
+          </div>
+          <div class="field"><label for="startCorner">Bắt đầu từ</label>
+            <select id="startCorner" data-setting="startCorner">
+              <option value="front-left">Bàn đầu, bên trái</option>
+              <option value="front-right">Bàn đầu, bên phải</option>
+              <option value="back-left">Bàn cuối, bên trái</option>
+              <option value="back-right">Bàn cuối, bên phải</option>
+            </select>
+          </div>
+          <button type="button" class="btn small" id="btnReshuffle" hidden>Xáo lại ngẫu nhiên</button>
+        </section>
+
+        <section class="card">
+          <h2>5. Cửa vào và giám thị</h2>
+          <div class="grid1">
+            <div class="field"><label for="doorPos">Cửa vào</label>
+              <select id="doorPos" data-setting="doorPos">
+                <option value="front-left">Phía trên, bên trái</option>
+                <option value="front-right">Phía trên, bên phải</option>
+                <option value="back-left">Phía dưới, bên trái</option>
+                <option value="back-right">Phía dưới, bên phải</option>
+              </select>
+            </div>
+            <div class="field"><label for="teacherPos">Bàn giám thị 1</label>
+              <select id="teacherPos" data-setting="teacherPos">
+                <option value="front-left">Phía trên, bên trái</option>
+                <option value="front-center">Phía trên, ở giữa</option>
+                <option value="front-right">Phía trên, bên phải</option>
+                <option value="back-center">Phía dưới, ở giữa</option>
+              </select>
+            </div>
+          </div>
+          <div class="checks one"><label><input type="checkbox" data-setting="showProctor2" /> Đánh dấu vị trí ngồi của giám thị 2 (cuối phòng)</label></div>
+        </section>
+
+        <section class="card">
+          <h2>6. Hiển thị</h2>
+          <div class="checks">
+            <label><input type="checkbox" data-setting="showName" /> Họ và tên</label>
+            <label><input type="checkbox" data-setting="showDob" /> Ngày sinh</label>
+            <label><input type="checkbox" data-setting="showClass" /> Lớp</label>
+            <label><input type="checkbox" data-setting="showDeskNo" /> Số chỗ / số bàn</label>
+            <label><input type="checkbox" data-setting="underline" /> Gạch chân họ tên</label>
+          </div>
+          <div class="field"><label for="chartFont">Cỡ chữ sơ đồ: <output id="chartFontOut"></output></label>
+            <input id="chartFont" type="range" min="12" max="28" step="1" data-setting="chartFont" />
+          </div>
+          <button type="button" class="btn small ghost" id="btnReset">Khôi phục thiết lập mặc định</button>
+        </section>
+      </aside>
+
+      <section class="output" aria-label="Sơ đồ chỗ ngồi">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <button type="button" class="btn edit-toggle" id="btnEdit" aria-pressed="false">✏️ Chỉnh sửa thủ công: TẮT</button>
+            <button type="button" class="btn" id="btnRearrange">↻ Xếp lại từ đầu</button>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn primary" data-export="png">Tải PNG</button>
+            <button type="button" class="btn primary" data-export="pdf">Tải PDF</button>
+            <button type="button" class="btn primary" data-export="docx">Tải Word</button>
+            <button type="button" class="btn primary" data-export="xlsx">Tải Excel</button>
+            <button type="button" class="btn" id="btnPrint">In</button>
+          </div>
+        </div>
+        <p class="summary" id="summary" role="status"></p>
+        <div class="edit-help">
+          <b>Đang chỉnh sửa thủ công.</b> Đổi chỗ: bấm chỗ thứ nhất rồi bấm chỗ thứ hai (hoặc kéo thả). Sửa SBD, họ tên: chọn một chỗ, hoặc sửa thẳng trong bảng danh sách bên dưới.
+          Nếu chưa đổi chỗ bằng tay, sửa danh sách xong sơ đồ sẽ tự xếp lại.
+        </div>
+        <div id="warnings" role="alert"></div>
+        <div id="seatEditor" class="seat-editor" hidden></div>
+        <div id="unplaced" class="unplaced" hidden></div>
+        <div class="chart-scroll">
+          <div id="chart" class="chart"></div>
+        </div>
+        <details class="list-details" id="listDetails" open>
+          <summary>Danh sách thí sinh và vị trí ngồi</summary>
+          <button type="button" class="btn small primary add-btn" id="btnAddStudent" hidden>+ Thêm thí sinh</button>
+          <div class="table-wrap"><table class="list" id="listTable"></table></div>
+        </details>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

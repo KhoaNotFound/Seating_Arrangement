@@ -1,0 +1,22 @@
+{
+  "name": "seating-arrangement",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Xếp chỗ ngồi phòng thi theo số báo danh / số thứ tự",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "docx": "^9.16.2",
+    "html-to-image": "^1.11.13",
+    "jspdf": "^4.2.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
