@@ -99,6 +99,7 @@ input:not([type='checkbox']):not([type='range']), select, textarea {
   background: var(--surface-2);
 }
 input[type='range'] { width: 100%; accent-color: var(--accent); }
+input.autofilled { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 textarea { resize: vertical; font-family: var(--sans); }
 .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.75rem; margin-bottom: 0.8rem; }
 .checks label { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }

@@ -1,6 +1,7 @@
 import './style.css';
 import { arrange, suggestLayout, clampInt, resolveSortKey, sortStudents } from './arrange.js';
 import { parseTable, textToRows } from './parse-table.js';
+import { extractMeta } from './meta.js';
 import { renderChart, renderList, renderUnplaced, renderSeatEditor, SORT_LABELS } from './render.js';
 import { SAMPLE_ROWS } from './sample.js';
 import { renderOrderPreview, renderOrderTiles } from './preview.js';
@@ -221,8 +222,24 @@ function confirmDiscard() {
 }
 
 // ---------- Nạp danh sách ----------
+const META_LABELS = { examName: 'kỳ kiểm tra', school: 'hội đồng/trường', roomName: 'phòng', subject: 'môn', examDate: 'ngày', session: 'buổi' };
+
+/** Điền thông tin phòng thi đọc được từ đầu file vào mục 2 và tô sáng các ô vừa điền. */
+function applyMeta(meta) {
+  document.querySelectorAll('.autofilled').forEach((el) => el.classList.remove('autofilled'));
+  const keys = Object.keys(META_LABELS).filter((k) => meta[k]);
+  for (const k of keys) {
+    state.cfg[k] = meta[k];
+    const el = document.getElementById(k);
+    el.value = meta[k];
+    el.classList.add('autofilled');
+  }
+  if (keys.length) saveSettings();
+  return keys.map((k) => META_LABELS[k]);
+}
+
 function useRows(rows, sourceLabel) {
-  const { students, header } = parseTable(rows);
+  const { students, header, headerRow } = parseTable(rows);
   if (!students.length) {
     toast('Không tìm thấy thí sinh nào. Kiểm tra file có cột "Họ và tên" và "SBD" hoặc "STT".', true);
     $('#listStatus').textContent = 'Không đọc được danh sách.';
@@ -233,7 +250,10 @@ function useRows(rows, sourceLabel) {
   state.nextId = students.length;
   const withSbd = students.filter((s) => s.sbd).length;
   const basis = withSbd ? `có SBD: ${withSbd}/${students.length}` : 'chưa có SBD, sẽ xếp theo số thứ tự';
-  $('#listStatus').innerHTML = `Đã nạp <b>${students.length}</b> thí sinh từ ${sourceLabel} (${basis}).${header ? '' : ' Không thấy dòng tiêu đề, cột đã được đoán tự động.'}`;
+  const filled = applyMeta(extractMeta(rows, headerRow));
+  $('#listStatus').innerHTML =
+    `Đã nạp <b>${students.length}</b> thí sinh từ ${sourceLabel} (${basis}).${header ? '' : ' Không thấy dòng tiêu đề, cột đã được đoán tự động.'}` +
+    (filled.length ? ` Đã điền sẵn ${filled.join(', ')} ở mục 2 (ô tô xanh), hãy xem lại.` : '');
   rearrange();
   render();
 }
@@ -424,6 +444,7 @@ function bindSettings() {
     const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' ? 'change' : 'input';
     el.addEventListener(evt, () => {
       const key = el.dataset.setting;
+      el.classList.remove('autofilled');
       let v = readInput(el);
       const numeric = ['rows', 'cols', 'deskCount'].includes(key);
       if (numeric && v === '') return; // đang gõ dở

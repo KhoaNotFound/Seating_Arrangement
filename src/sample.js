@@ -8,7 +8,11 @@ const NAMES = [
 const ORDER = [5, 12, 1, 20, 8, 15, 3, 22, 10, 17, 0, 24, 7, 14, 2, 19, 11, 6, 23, 9, 16, 4, 21, 13];
 
 export const SAMPLE_ROWS = [
-  ['DANH SÁCH THÍ SINH (DỮ LIỆU THỬ)'],
+  ['TRƯỜNG THCS HOA SEN (DỮ LIỆU THỬ)'],
+  ['DANH SÁCH THÍ SINH PHÒNG THI'],
+  ['KỲ KIỂM TRA CUỐI KỲ I, NĂM HỌC 2026-2027'],
+  ['Phòng thi: 01', '', 'Môn: Ngữ văn', '', 'Ngày thi: 04/01/2027'],
+  [],
   ['STT', 'SBD', 'Họ và tên', 'Ngày sinh', 'Lớp'],
   ...ORDER.slice(0, NAMES.length).map((k, i) => [
     String(i + 1),

@@ -140,7 +140,7 @@ export function parseTable(rows) {
       note: get(r, 'note'),
     });
   }
-  return { students, header: Boolean(header), columns: map };
+  return { students, header: Boolean(header), headerRow: header ? header.row : -1, columns: map };
 }
 
 /** Văn bản dán vào: mỗi dòng một thí sinh, các cột cách nhau bằng Tab, dấu ; hoặc dấu phẩy. */
