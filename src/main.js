@@ -80,7 +80,7 @@ function applyTheme() {
   const dark = state.cfg.theme === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const btn = $('#themeToggle');
-  btn.textContent = dark ? '☀️ Chế độ sáng' : '🌙 Chế độ tối';
+  btn.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
   btn.setAttribute('aria-pressed', String(dark));
 }
 function applyUiFont() {
@@ -504,10 +504,26 @@ function bindSettings() {
     toast('Đã khôi phục thiết lập mặc định.');
   });
 
-  $('#themeToggle').addEventListener('click', () => {
-    state.cfg.theme = state.cfg.theme === 'dark' ? 'light' : 'dark';
-    saveSettings();
-    applyTheme();
+  $('#themeToggle').addEventListener('click', (e) => {
+    const flip = () => {
+      state.cfg.theme = state.cfg.theme === 'dark' ? 'light' : 'dark';
+      saveSettings();
+      applyTheme();
+    };
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduce) return flip();
+    // Giao diện mới lan ra thành hình tròn từ tâm nút bấm, phủ tới góc xa nhất của màn hình.
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(flip);
+    vt.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 600, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    });
   });
   $('#fsUp').addEventListener('click', () => {
     state.cfg.uiFont = Math.min(26, state.cfg.uiFont + 1);

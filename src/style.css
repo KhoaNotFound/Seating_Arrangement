@@ -310,6 +310,12 @@ textarea { resize: vertical; font-family: var(--sans); }
 .pv-grad { width: 4.5rem; height: 0.7rem; border-radius: 4px; background: linear-gradient(90deg, hsl(210 85% 72%), hsl(118 85% 72%), hsl(25 85% 72%)); border: 1px solid var(--line); }
 .order-preview .hint { margin-top: 0.35rem; }
 
+/* ---------- Hiệu ứng đổi sáng/tối: tắt hiệu ứng mờ mặc định, JS vẽ vòng tròn lan ra ---------- */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
 /* ---------- Chỉnh sửa thủ công ---------- */
 .btn.edit-toggle[aria-pressed='true'] { background: var(--select); border-color: var(--select); color: #1f1300; }
 .edit-help { display: none; padding: 0.65rem 0.9rem; border-radius: 10px; border: 2px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); }
