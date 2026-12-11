@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { orderSvg } from '../src/preview.js';
 
-test('hình xem trước đánh số đúng số bàn sử dụng', () => {
+test('hình xem trước đánh số từng chỗ của các bàn sử dụng', () => {
   const svg = orderSvg({ rows: 3, cols: 4, deskCount: 10, fillOrder: 'col-snake', startCorner: 'front-left', seatsPerDesk: 2 });
-  assert.equal((svg.match(/class="pv-num"/g) || []).length, 10);
+  assert.equal((svg.match(/class="pv-num"/g) || []).length, 20); // 10 bàn × 2 chỗ
   assert.equal((svg.match(/class="pv-empty"/g) || []).length, 2);
   assert.ok(!svg.includes('NaN'));
 });

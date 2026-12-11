@@ -149,10 +149,43 @@ export function deskSequence({ rows, cols, deskCount, fillOrder = 'col-snake', s
   return mapped.slice(0, n);
 }
 
+export const SPACED_ORDERS = ['checker', 'skip-col', 'skip-row', 'diagonal'];
+
+/**
+ * Thứ tự từng chỗ ngồi (thứ tự thí sinh được xếp vào).
+ * - Kiểu lần lượt: ngồi kín bàn này rồi mới sang bàn sau.
+ * - Kiểu giãn cách với bàn nhiều chỗ: áp dụng kiểu đó trên lưới chỗ ngồi (mỗi bàn tách thành
+ *   seatsPerDesk cột nhỏ), nên ô cờ / cách dãy cho mỗi bàn một người trước, hai bạn cùng bàn
+ *   không có SBD liền nhau.
+ * Trả về { desks, seats }: desks như deskSequence; seats = [{ desk, s, r, c, phase? }]
+ * (desk = chỉ số trong desks, s = vị trí chỗ trong bàn tính từ trái sang).
+ */
+export function seatSequence({ rows, cols, deskCount, seatsPerDesk = 1, fillOrder, startCorner }) {
+  const spd = clampInt(seatsPerDesk, 1, 4);
+  const desks = deskSequence({ rows, cols, deskCount, fillOrder, startCorner });
+  const seats = [];
+  if (spd === 1 || !SPACED_ORDERS.includes(fillOrder)) {
+    desks.forEach((d, k) => {
+      for (let s = 0; s < spd; s++) {
+        seats.push({ desk: k, s: d.reverseSeats ? spd - 1 - s : s, r: d.r, c: d.c, ...(d.phase ? { phase: d.phase } : {}) });
+      }
+    });
+    return { desks, seats };
+  }
+  const used = new Map(desks.map((d, k) => [`${d.r}-${d.c}`, k]));
+  const grid = deskSequence({ rows, cols: cols * spd, deskCount: rows * cols * spd, fillOrder, startCorner });
+  for (const g of grid) {
+    const c = Math.floor(g.c / spd);
+    const k = used.get(`${g.r}-${c}`);
+    if (k !== undefined) seats.push({ desk: k, s: g.c % spd, r: g.r, c, ...(g.phase ? { phase: g.phase } : {}) });
+  }
+  return { desks, seats };
+}
+
 /**
  * Xếp thí sinh vào chỗ.
  * Trả về { desks, overflow, sortKey }:
- *  desks: [{ no, r, c, seats: [student|null] }] theo thứ tự điền (no = số bàn, bắt đầu từ 1)
+ *  desks: [{ no, r, c, seats: [student|null] }] theo thứ tự bàn (no = số bàn, bắt đầu từ 1)
  *  overflow: thí sinh không còn chỗ.
  */
 export function arrange(students, cfg) {
@@ -162,17 +195,14 @@ export function arrange(students, cfg) {
   const deskCount = clampInt(cfg.deskCount ?? rows * cols, 0, rows * cols);
   const sortKey = resolveSortKey(students, cfg.sortKey);
   const sorted = sortStudents(students, sortKey, cfg.seed);
-  const seq = deskSequence({ rows, cols, deskCount, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
+  const { desks: seq, seats } = seatSequence({ rows, cols, deskCount, seatsPerDesk, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
 
+  const desks = seq.map(({ r, c }, k) => ({ no: k + 1, r, c, seats: new Array(seatsPerDesk).fill(null) }));
   let i = 0;
-  const desks = seq.map(({ r, c, reverseSeats }, k) => {
-    const seats = new Array(seatsPerDesk).fill(null);
-    for (let s = 0; s < seatsPerDesk; s++) {
-      const pos = reverseSeats ? seatsPerDesk - 1 - s : s;
-      seats[pos] = i < sorted.length ? sorted[i++] : null;
-    }
-    return { no: k + 1, r, c, seats };
-  });
+  for (const st of seats) {
+    if (i >= sorted.length) break;
+    desks[st.desk].seats[st.s] = sorted[i++];
+  }
   return { desks, overflow: sorted.slice(i), sortKey, rows, cols, seatsPerDesk };
 }
 

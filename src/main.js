@@ -40,6 +40,7 @@ const ARRANGE_KEYS = ['rows', 'cols', 'deskCount', 'seatsPerDesk', 'sortKey', 'f
 
 const $ = (sel) => document.querySelector(sel);
 const state = {
+  zoom: null, // null: vừa khung; số: tỉ lệ người dùng chọn
   cfg: loadSettings(),
   students: [],
   sheets: [],
@@ -190,13 +191,57 @@ function render() {
   fitChart();
 }
 
-/** Thu nhỏ sơ đồ cho vừa khung (hoặc vừa khổ giấy khi in). Không ảnh hưởng ảnh xuất ra. */
+const desktopMq = window.matchMedia('(min-width: 961px)');
+const ZOOM_MIN = 0.15;
+const ZOOM_MAX = 3;
+
+/** Tỉ lệ để cả sơ đồ nằm gọn trong khung (desktop: vừa cả bề ngang lẫn chiều cao; điện thoại: vừa bề ngang). */
+function fitZoom(availWidth) {
+  const chart = $('#chart');
+  const scroller = $('.chart-scroll');
+  const prev = chart.style.zoom;
+  chart.style.zoom = '';
+  const w = chart.scrollWidth;
+  const h = chart.scrollHeight;
+  chart.style.zoom = prev;
+  const cs = getComputedStyle(scroller);
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const availW = availWidth ?? scroller.clientWidth - padX;
+  let z = w > availW && availW > 0 ? availW / w : 1;
+  if (availWidth === undefined && desktopMq.matches) {
+    const out = $('.output');
+    const top = scroller.getBoundingClientRect().top - out.getBoundingClientRect().top + out.scrollTop;
+    const availH = out.clientHeight - top - padY - parseFloat(getComputedStyle(out).paddingBottom) - 4;
+    if (availH > 120 && h > availH) z = Math.min(z, availH / h);
+  }
+  return Math.max(ZOOM_MIN, Math.min(1, z));
+}
+
+/** Đặt tỉ lệ sơ đồ: state.zoom = null là "vừa khung". Không ảnh hưởng ảnh/file xuất ra. */
 function fitChart(availWidth) {
   const chart = $('#chart');
-  chart.style.zoom = '';
-  const avail = availWidth ?? $('.chart-scroll').clientWidth - 32;
-  const natural = chart.scrollWidth;
-  chart.style.zoom = natural > avail && avail > 0 ? String(Math.max(0.3, avail / natural)) : '';
+  const z = availWidth !== undefined || state.zoom == null ? fitZoom(availWidth) : state.zoom;
+  chart.style.zoom = Math.abs(z - 1) < 0.001 ? '' : String(z);
+  $('#zoomVal').textContent = `${Math.round(z * 100)}%`;
+  $('#zoomFit').disabled = state.zoom == null;
+}
+
+/** Phóng to/thu nhỏ, giữ nguyên điểm (px, py) trong khung (mặc định: giữa khung). */
+function setZoom(next, px, py) {
+  const scroller = $('.chart-scroll');
+  const chart = $('#chart');
+  const cur = Number(chart.style.zoom) || 1;
+  const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
+  if (Math.abs(z - cur) < 0.001) return;
+  const ax = px ?? scroller.clientWidth / 2;
+  const ay = py ?? scroller.clientHeight / 2;
+  const cx = (scroller.scrollLeft + ax) / cur;
+  const cy = (scroller.scrollTop + ay) / cur;
+  state.zoom = z;
+  fitChart();
+  scroller.scrollLeft = cx * z - ax;
+  scroller.scrollTop = cy * z - ay;
 }
 
 /** Vẽ lại nhưng giữ con trỏ trong ô nhập đang gõ. */
@@ -594,6 +639,39 @@ function bindExport() {
 }
 
 window.addEventListener('resize', () => fitChart());
+
+// Lăn chuột trong khung sơ đồ: phóng to / thu nhỏ quanh vị trí con trỏ.
+$('.chart-scroll').addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect();
+    const cur = Number($('#chart').style.zoom) || 1;
+    const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // dòng → px
+    setZoom(cur * Math.exp(-Math.max(-120, Math.min(120, delta)) * 0.0018), e.clientX - r.left, e.clientY - r.top);
+  },
+  { passive: false },
+);
+$('#zoomIn').addEventListener('click', () => setZoom((Number($('#chart').style.zoom) || 1) * 1.2));
+$('#zoomOut').addEventListener('click', () => setZoom((Number($('#chart').style.zoom) || 1) / 1.2));
+$('#zoomFit').addEventListener('click', () => {
+  state.zoom = null;
+  fitChart();
+});
+
+// Điện thoại: chia trang thành 3 màn hình, chuyển bằng thanh tab ở đáy.
+function gotoTab(tab) {
+  document.body.dataset.tab = tab;
+  document.querySelectorAll('.mobile-tabs [data-goto]').forEach((b) => {
+    if (b.dataset.goto === tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  window.scrollTo(0, 0);
+  if (tab === 'chart') fitChart();
+}
+document.querySelectorAll('.mobile-tabs [data-goto]').forEach((b) => b.addEventListener('click', () => gotoTab(b.dataset.goto)));
+document.body.dataset.tab = 'list';
+desktopMq.addEventListener('change', () => fitChart());
 // Khi in: A4 dọc trừ lề còn khoảng 720px chiều ngang.
 window.addEventListener('beforeprint', () => fitChart(720));
 window.addEventListener('afterprint', () => fitChart());

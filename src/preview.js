@@ -1,7 +1,7 @@
-// Hình minh hoạ thứ tự điền chỗ: ô tô màu chuyển dần từ xanh (bàn đầu tiên) sang cam (bàn cuối),
-// mũi tên nối các bàn theo đúng thứ tự xếp. Dùng chung hàm deskSequence với thuật toán xếp thật,
+// Hình minh hoạ thứ tự điền chỗ: ô tô màu chuyển dần từ xanh (xếp trước) sang cam (xếp sau),
+// mũi tên nối các chỗ theo đúng thứ tự xếp. Dùng chung hàm seatSequence với thuật toán xếp thật,
 // nên hình luôn khớp với sơ đồ sẽ ra.
-import { deskSequence, clampInt } from './arrange.js';
+import { seatSequence, clampInt } from './arrange.js';
 
 let uid = 0;
 
@@ -10,8 +10,8 @@ function hue(t) {
 }
 
 /**
- * Vẽ lưới bàn dạng SVG.
- * mini: hình thu nhỏ cho ô chọn (không đánh số, có vạch "bảng" phía trên).
+ * Vẽ lưới bàn dạng SVG, đánh số theo từng chỗ ngồi (thứ tự thí sinh).
+ * mini: hình thu nhỏ cho ô chọn (bàn 1 chỗ, không đánh số, có vạch "bảng" phía trên).
  */
 export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsPerDesk = 1, mini = false }) {
   rows = clampInt(rows, 1, 30);
@@ -19,21 +19,30 @@ export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsP
   const total = rows * cols;
   const n = clampInt(deskCount ?? total, 0, total);
   const spd = mini ? 1 : clampInt(seatsPerDesk, 1, 4);
-  const seq = deskSequence({ rows, cols, deskCount: n, fillOrder, startCorner });
+  const { desks, seats } = seatSequence({ rows, cols, deskCount: n, seatsPerDesk: spd, fillOrder, startCorner });
 
-  const w = mini ? 18 : 30 + 14 * (spd - 1);
+  const seatW = mini ? 18 : spd === 1 ? 30 : 26;
+  const w = seatW * spd + (spd > 1 ? 4 : 0);
   const h = mini ? 18 : 30;
-  const gx = mini ? 8 : 14;
+  const gx = mini ? 8 : spd > 1 ? 12 : 14;
   const gy = mini ? 8 : 14;
   const pad = mini ? 4 : 6;
   const top = mini ? 10 : 0; // chừa chỗ cho vạch "bảng" ở hình nhỏ
   const W = pad * 2 + cols * w + (cols - 1) * gx;
   const H = pad * 2 + top + rows * h + (rows - 1) * gy;
-  const cx = (c) => pad + c * (w + gx) + w / 2;
+  const dx = (c) => pad + c * (w + gx); // mép trái bàn
+  const sx = (c, s) => dx(c) + (spd > 1 ? 2 : 0) + seatW * (s + 0.5); // tâm chỗ ngồi
   const cy = (r) => pad + top + r * (h + gy) + h / 2;
   const id = `pvArrow${++uid}`;
+  const last = Math.max(1, seats.length - 1);
 
-  const order = new Map(seq.map((d, k) => [`${d.r}-${d.c}`, k]));
+  // Màu của bàn: theo chỗ được xếp sớm nhất trong bàn.
+  const firstSeat = new Map();
+  seats.forEach((st, k) => {
+    if (!firstSeat.has(st.desk)) firstSeat.set(st.desk, k);
+  });
+  const deskAt = new Map(desks.map((d, k) => [`${d.r}-${d.c}`, k]));
+
   const parts = [];
   parts.push(
     `<defs><marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="${mini ? 5 : 5.5}" markerHeight="${mini ? 5 : 5.5}" orient="auto"><path class="pv-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>`,
@@ -43,50 +52,52 @@ export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsP
   // Các bàn
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const x = cx(c) - w / 2;
+      const x = dx(c);
       const y = cy(r) - h / 2;
-      const k = order.get(`${r}-${c}`);
+      const k = deskAt.get(`${r}-${c}`);
       if (k === undefined) {
         parts.push(`<rect class="pv-empty" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`);
         continue;
       }
-      const hh = hue(seq.length > 1 ? k / (seq.length - 1) : 0);
-      const late = seq[k].phase === 2; // đợt 2: tô nhạt, viền đứt
+      const f = firstSeat.get(k) ?? 0;
+      const hh = hue(f / last);
+      const late = seats[f]?.phase === 2; // cả bàn thuộc đợt 2: tô nhạt, viền đứt
       parts.push(
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="hsl(${hh} ${late ? '60% 92%' : '85% 80%'})" stroke="hsl(${hh} 55% ${late ? 58 : 38}%)" stroke-width="${k === 0 ? 2.5 : 1.2}"${late ? ' stroke-dasharray="3 2"' : ''}/>`,
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="hsl(${hh} ${late ? '60% 92%' : '85% 80%'})" stroke="hsl(${hh} 55% ${late ? 58 : 38}%)" stroke-width="${f === 0 ? 2.5 : 1.2}"${late ? ' stroke-dasharray="3 2"' : ''}/>`,
       );
-      // Vạch chia chỗ trong bàn nhiều chỗ
       for (let s = 1; s < spd; s++) {
-        const sx = x + (w * s) / spd;
-        parts.push(`<line x1="${sx}" y1="${y + 3}" x2="${sx}" y2="${y + h - 3}" stroke="hsl(${hh} 55% 38%)" stroke-opacity="0.45"/>`);
+        const lx = x + 2 + seatW * s;
+        parts.push(`<line x1="${lx}" y1="${y + 3}" x2="${lx}" y2="${y + h - 3}" stroke="hsl(${hh} 55% 38%)" stroke-opacity="0.45"/>`);
       }
     }
   }
 
-  // Mũi tên nối bàn trước với bàn sau. Hai bàn sát nhau (kể cả chéo): nét liền; nhảy cách bàn: nét đứt.
-  for (let k = 1; k < seq.length; k++) {
-    const a = seq[k - 1];
-    const b = seq[k];
-    const x1 = cx(a.c), y1 = cy(a.r), x2 = cx(b.c), y2 = cy(b.r);
-    const adjacent = Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c)) === 1; // kể cả bàn chéo ngay cạnh
+  // Mũi tên nối chỗ trước với chỗ sau. Sát nhau (kể cả chéo, tính trên lưới chỗ ngồi): nét liền; nhảy cách: nét đứt.
+  const gcol = (st) => st.c * spd + st.s;
+  for (let k = 1; k < seats.length; k++) {
+    const a = seats[k - 1];
+    const b = seats[k];
     if (a.phase !== b.phase) continue; // không nối đợt 1 sang đợt 2
     if (b.phase === 2 && mini) continue; // hình nhỏ: chỉ vẽ đường đi đợt 1 cho đỡ rối
+    const x1 = sx(a.c, a.s), y1 = cy(a.r), x2 = sx(b.c, b.s), y2 = cy(b.r);
+    const adjacent = Math.max(Math.abs(a.r - b.r), Math.abs(gcol(a) - gcol(b))) === 1;
     parts.push(
       `<path class="${adjacent ? 'pv-step' : 'pv-jump'}${b.phase === 2 ? ' pv-late' : ''}" d="M${x1},${y1} L${(x1 + x2) / 2},${(y1 + y2) / 2} L${x2},${y2}" marker-mid="url(#${id})"/>`,
     );
   }
 
-  // Số thứ tự (hình lớn) hoặc chấm bắt đầu (hình nhỏ)
-  if (seq.length) {
+  // Số thứ tự thí sinh (hình lớn) hoặc chấm bắt đầu (hình nhỏ)
+  if (seats.length) {
     if (mini) {
-      const s = seq[0];
-      parts.push(`<circle class="pv-start" cx="${cx(s.c)}" cy="${cy(s.r)}" r="4.5"/>`);
+      const st = seats[0];
+      parts.push(`<circle class="pv-start" cx="${sx(st.c, st.s)}" cy="${cy(st.r)}" r="4.5"/>`);
     } else {
-      const fs = n > 99 ? 9.5 : 11.5;
-      seq.forEach((d, k) => {
+      const fs = seats.length > 99 ? 9 : 11.5;
+      seats.forEach((st, k) => {
+        const x = sx(st.c, st.s);
         parts.push(
-          `<circle class="pv-node${k === 0 ? ' pv-first' : ''}${d.phase === 2 ? ' pv-late' : ''}" cx="${cx(d.c)}" cy="${cy(d.r)}" r="${k === 0 ? 10.5 : 9.5}"/>` +
-            `<text class="pv-num" x="${cx(d.c)}" y="${cy(d.r)}" font-size="${fs}">${k + 1}</text>`,
+          `<circle class="pv-node${k === 0 ? ' pv-first' : ''}${st.phase === 2 ? ' pv-late' : ''}" cx="${x}" cy="${cy(st.r)}" r="${k === 0 ? 10.5 : 9.5}"/>` +
+            `<text class="pv-num" x="${x}" y="${cy(st.r)}" font-size="${fs}">${k + 1}</text>`,
         );
       });
     }
@@ -111,22 +122,26 @@ export function renderOrderPreview(el, cfg) {
   const rows = clampInt(cfg.rows, 1, 30);
   const cols = clampInt(cfg.cols, 1, 20);
   const used = Math.min(clampInt(cfg.deskCount, 0, 600), rows * cols);
-  const word = Number(cfg.seatsPerDesk) > 1 ? 'Bàn' : 'Chỗ';
-  const seq = deskSequence({ rows, cols, deskCount: used, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
-  const firstWave = seq.filter((d) => d.phase !== 2).length;
+  const spd = clampInt(cfg.seatsPerDesk, 1, 4);
+  const { seats } = seatSequence({ rows, cols, deskCount: used, seatsPerDesk: spd, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
+  const firstWave = seats.filter((st) => st.phase !== 2).length;
   const waveNote =
-    firstWave < seq.length
-      ? ` Ô đậm (1–${firstWave}) là đợt 1, thí sinh ngồi cách nhau; ô nhạt chỉ dùng khi sĩ số vượt ${firstWave * (Number(cfg.seatsPerDesk) || 1)}.`
+    firstWave < seats.length
+      ? ` Số 1–${firstWave} (vòng liền) là đợt 1, thí sinh ngồi cách nhau; chỗ vòng đứt chỉ dùng khi sĩ số vượt ${firstWave}.`
       : '';
+  const what =
+    spd > 1
+      ? `Mỗi khung là một bàn ${spd} chỗ; số trên từng chỗ là thứ tự thí sinh trong danh sách.`
+      : 'Số trong ô là thứ tự thí sinh, trùng với số "Chỗ" trên sơ đồ.';
   el.innerHTML = `
     <div class="pv-room">
       ${strip('front')}
-      ${orderSvg({ ...cfg, rows, cols, deskCount: used })}
+      ${orderSvg({ ...cfg, rows, cols, deskCount: used, seatsPerDesk: spd })}
       ${strip('back')}
     </div>
-    <div class="pv-legend"><span class="pv-grad" aria-hidden="true"></span><span>bàn xếp trước</span><span class="pv-sep">→</span><span>bàn xếp sau</span></div>
-    <p class="hint">Số trong ô là số "${word}" trên sơ đồ. Thí sinh đứng đầu danh sách (SBD hoặc STT nhỏ nhất) ngồi ô 1, rồi lần lượt theo mũi tên.${waveNote}
-    Nét đứt: nhảy sang bàn không sát bàn trước.${used < rows * cols ? ' Ô viền đứt: bàn không dùng.' : ''}</p>`;
+    <div class="pv-legend"><span class="pv-grad" aria-hidden="true"></span><span>xếp trước</span><span class="pv-sep">→</span><span>xếp sau</span></div>
+    <p class="hint">${what} Số 1 là người đứng đầu danh sách (SBD hoặc STT nhỏ nhất), rồi lần lượt theo mũi tên.${waveNote}
+    Nét đứt: nhảy sang chỗ không sát chỗ trước.${used < rows * cols ? ' Ô viền đứt, không số: bàn không dùng.' : ''}</p>`;
 }
 
 /** Vẽ hình thu nhỏ trong các ô chọn "Thứ tự điền chỗ" và "Bắt đầu từ". */

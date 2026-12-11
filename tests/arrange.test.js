@@ -97,3 +97,23 @@ test('đường chéo: mỗi bước sang bàn kề bên hoặc kề chéo', () 
     assert.equal(Math.max(Math.abs(seq[k].r - seq[k - 1].r), Math.abs(seq[k].c - seq[k - 1].c)), 1);
   }
 });
+
+test('bàn 2 chỗ, ô cờ / cách dãy: đợt 1 mỗi bàn một người, bạn cùng bàn không liền SBD', () => {
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ idx: i, sbd: String(i + 1).padStart(3, '0'), name: `HS ${i + 1}` }));
+  for (const fillOrder of ['checker', 'skip-col']) {
+    const res = arrange(mk(12), { rows: 3, cols: 4, seatsPerDesk: 2, fillOrder, startCorner: 'front-left' });
+    assert.equal(res.overflow.length, 0);
+    for (const d of res.desks) assert.equal(d.seats.filter(Boolean).length, 1, fillOrder); // 12 người / 12 bàn
+    const full = arrange(mk(24), { rows: 3, cols: 4, seatsPerDesk: 2, fillOrder, startCorner: 'front-left' });
+    for (const d of full.desks) {
+      const [a, b] = d.seats.map((x) => Number(x.sbd));
+      assert.ok(Math.abs(a - b) > 1, `${fillOrder}: bàn ${d.no} có ${a} và ${b}`);
+    }
+  }
+});
+
+test('bàn 2 chỗ, kiểu lần lượt: ngồi kín bàn rồi mới sang bàn sau', () => {
+  const s = Array.from({ length: 4 }, (_, i) => ({ idx: i, sbd: String(i + 1), name: `HS ${i + 1}` }));
+  const res = arrange(s, { rows: 2, cols: 2, seatsPerDesk: 2, fillOrder: 'col-snake', startCorner: 'front-left' });
+  assert.deepEqual(res.desks[0].seats.map((x) => x.sbd), ['1', '2']);
+});
