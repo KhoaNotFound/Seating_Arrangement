@@ -69,19 +69,67 @@ export function sortStudents(students, key, seed = 1) {
   }
 }
 
+/** Thứ tự dãy dọc ziczac (cột chẵn đi xuống, cột lẻ đi lên) trên các ô thoả `keep`. */
+function colSnake(rows, cols, keep = () => true, colList = null) {
+  const seq = [];
+  (colList || [...Array(cols).keys()]).forEach((c, i) => {
+    for (let k = 0; k < rows; k++) {
+      const r = i % 2 === 1 ? rows - 1 - k : k;
+      if (keep(r, c)) seq.push({ r, c, reverseSeats: false });
+    }
+  });
+  return seq;
+}
+function rowSnake(rows, cols, rowList, offset = 0) {
+  const seq = [];
+  rowList.forEach((r, i) => {
+    const rev = (i + offset) % 2 === 1;
+    for (let k = 0; k < cols; k++) seq.push({ r, c: rev ? cols - 1 - k : k, reverseSeats: rev });
+  });
+  return seq;
+}
+const range = (n) => [...Array(n).keys()];
+/** Đánh dấu đợt 2 của kiểu giãn cách: các bàn chỉ dùng khi đợt 1 đã kín. */
+const later = (seq) => seq.map((d) => ({ ...d, phase: 2 }));
+
 /**
  * Thứ tự các bàn được điền.
  * Hàng r = 0 là hàng đầu (gần bảng), cột c = 0 là cột bên trái khi nhìn sơ đồ.
- * fillOrder: 'row' | 'row-snake' | 'col' | 'col-snake'
+ * fillOrder:
+ *   'row' | 'row-snake' | 'col' | 'col-snake'  — lần lượt theo hàng/dãy;
+ *   'checker'  — ô cờ: các bàn xen kẽ trước, rồi mới tới các bàn còn lại;
+ *   'skip-col' — cách dãy: dãy 1, 3, 5… trước, rồi dãy 2, 4, 6…;
+ *   'skip-row' — cách hàng: hàng 1, 3, 5… trước, rồi hàng 2, 4, 6…;
+ *   'diagonal' — theo đường chéo, đi ziczac.
+ * Với các kiểu giãn cách, phòng dư bàn thì thí sinh ngồi cách nhau; phòng đầy thì hai người
+ * ngồi sát nhau phần lớn có SBD cách xa nhau.
  * startCorner: 'front-left' | 'front-right' | 'back-left' | 'back-right'
- * Trả về [{ r, c, reverseSeats }], chỉ gồm `deskCount` bàn đầu tiên.
+ * Trả về [{ r, c, reverseSeats, phase? }] (phase = 2: đợt 2 của kiểu giãn cách), chỉ gồm `deskCount` bàn đầu tiên.
  */
 export function deskSequence({ rows, cols, deskCount, fillOrder = 'col-snake', startCorner = 'front-left' }) {
-  const seq = [];
+  let seq = [];
   if (fillOrder === 'row' || fillOrder === 'row-snake') {
     for (let r = 0; r < rows; r++) {
       const rev = fillOrder === 'row-snake' && r % 2 === 1;
       for (let k = 0; k < cols; k++) seq.push({ r, c: rev ? cols - 1 - k : k, reverseSeats: rev });
+    }
+  } else if (fillOrder === 'checker') {
+    seq = [...colSnake(rows, cols, (r, c) => (r + c) % 2 === 0), ...later(colSnake(rows, cols, (r, c) => (r + c) % 2 === 1))];
+  } else if (fillOrder === 'skip-col') {
+    const even = range(cols).filter((c) => c % 2 === 0);
+    const odd = range(cols).filter((c) => c % 2 === 1);
+    seq = [...colSnake(rows, cols, undefined, even), ...later(colSnake(rows, cols, undefined, odd))];
+  } else if (fillOrder === 'skip-row') {
+    const evenRows = range(rows).filter((r) => r % 2 === 0);
+    seq = [...rowSnake(rows, cols, evenRows), ...later(rowSnake(rows, cols, range(rows).filter((r) => r % 2 === 1), evenRows.length))];
+  } else if (fillOrder === 'diagonal') {
+    for (let d = 0; d <= rows + cols - 2; d++) {
+      const cells = [];
+      for (let r = 0; r < rows; r++) {
+        const c = d - r;
+        if (c >= 0 && c < cols) cells.push({ r, c, reverseSeats: false });
+      }
+      seq.push(...(d % 2 === 0 ? cells.reverse() : cells));
     }
   } else {
     for (let c = 0; c < cols; c++) {
@@ -91,10 +139,11 @@ export function deskSequence({ rows, cols, deskCount, fillOrder = 'col-snake', s
   }
   const flipV = startCorner.startsWith('back');
   const flipH = startCorner.endsWith('right');
-  const mapped = seq.map(({ r, c, reverseSeats }) => ({
+  const mapped = seq.map(({ r, c, reverseSeats, phase }) => ({
     r: flipV ? rows - 1 - r : r,
     c: flipH ? cols - 1 - c : c,
     reverseSeats: flipH ? !reverseSeats : reverseSeats,
+    ...(phase ? { phase } : {}),
   }));
   const n = Math.max(0, Math.min(deskCount ?? rows * cols, rows * cols));
   return mapped.slice(0, n);

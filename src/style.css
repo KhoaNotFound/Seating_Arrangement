@@ -269,6 +269,8 @@ textarea { resize: vertical; font-family: var(--sans); }
 .tiles legend { font-weight: 600; font-size: 0.95rem; padding: 0; margin-bottom: 0.35rem; }
 .legend-note { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
 .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.tile-group { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin: 0.55rem 0 0.3rem; }
+.tiles legend + .tile-group { margin-top: 0; }
 .tile {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
@@ -291,6 +293,8 @@ textarea { resize: vertical; font-family: var(--sans); }
 .pv-svg .pv-step { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: 0.75; }
 .pv-svg .pv-jump { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-dasharray: 3 3; opacity: 0.45; }
 .pv-svg .pv-arrow { fill: var(--ink); }
+.pv-svg .pv-late { opacity: 0.3; }
+.pv-svg .pv-node.pv-late { opacity: 0.75; stroke-dasharray: 2 2; }
 .pv-svg .pv-start { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
 .pv-svg .pv-node { fill: #ffffff; stroke: #334155; stroke-width: 1; }
 .pv-svg .pv-node.pv-first { stroke: #111827; stroke-width: 2.2; }

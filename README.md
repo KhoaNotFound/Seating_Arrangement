@@ -8,6 +8,8 @@ Web app xếp chỗ ngồi cho học sinh trong phòng thi/kiểm tra, theo **s�
 
 - **Nhập danh sách:** file Excel (.xlsx, .xls), .ods, .csv, hoặc dán thẳng từ Excel. Tự nhận cột STT, SBD, Họ và tên (kể cả tách Họ đệm / Tên hoặc ô gộp), Ngày sinh, Lớp. Có file mẫu và dữ liệu thử.
 - **Bố trí phòng:** kích thước phòng tính bằng số hàng bàn × số dãy (cột) bàn, số bàn sử dụng, số chỗ mỗi bàn (có nút tự tính số hàng theo sĩ số).
+- **8 kiểu điền chỗ:** lần lượt theo dãy dọc / hàng ngang (ziczac hoặc cùng chiều) và 4 kiểu giãn cách để hạn chế nhìn bài: ô cờ, cách dãy, cách hàng, theo đường chéo.
+- **Tự điền thông tin phòng thi:** đọc kỳ kiểm tra, hội đồng/trường, phòng, môn, ngày, buổi từ các dòng đầu file (phía trên bảng), điền sẵn vào mục 2 để giáo viên xem lại.
 - **Thứ tự điền chỗ có hình minh hoạ:** mỗi lựa chọn (dãy dọc/hàng ngang, ziczac/cùng chiều, góc bắt đầu) có sơ đồ thu nhỏ tô màu; khung "Xem trước phòng của bạn" vẽ đúng số hàng × dãy, cửa vào, bàn giám thị và đánh số thứ tự từng bàn.
 - **Cách xếp:** theo SBD, STT, tên, thứ tự trong file hoặc ngẫu nhiên. Điền theo dãy dọc hoặc hàng ngang (thẳng hoặc ziczac), bắt đầu từ góc tuỳ chọn.
 - **Đánh dấu** cửa vào, bàn giám thị 1, vị trí ngồi của giám thị 2.

@@ -64,3 +64,36 @@ test('gợi ý bố trí đủ chỗ', () => {
   assert.equal(g.rows, 4);
   assert.equal(g.deskCount, 13);
 });
+
+test('các kiểu giãn cách đi qua đủ mọi bàn, mỗi bàn một lần', () => {
+  for (const fillOrder of ['checker', 'skip-col', 'skip-row', 'diagonal']) {
+    for (const startCorner of ['front-left', 'back-right']) {
+      const seq = deskSequence({ rows: 5, cols: 4, fillOrder, startCorner });
+      assert.equal(seq.length, 20, fillOrder);
+      assert.equal(new Set(seq.map((d) => `${d.r}-${d.c}`)).size, 20, fillOrder);
+    }
+  }
+});
+
+test('ô cờ: nửa đầu không có hai bàn sát nhau theo hàng hoặc dãy', () => {
+  const seq = deskSequence({ rows: 6, cols: 6, deskCount: 18, fillOrder: 'checker', startCorner: 'front-left' });
+  const used = new Set(seq.map((d) => `${d.r}-${d.c}`));
+  assert.deepEqual(seq[0], { r: 0, c: 0, reverseSeats: false });
+  for (const { r, c } of seq) {
+    assert.ok(!used.has(`${r + 1}-${c}`) && !used.has(`${r}-${c + 1}`));
+  }
+});
+
+test('cách dãy và cách hàng: dãy/hàng lẻ (1, 3, 5…) được điền trước', () => {
+  const sc = deskSequence({ rows: 3, cols: 5, fillOrder: 'skip-col', startCorner: 'front-left' });
+  assert.deepEqual([...new Set(sc.map((d) => d.c))], [0, 2, 4, 1, 3]);
+  const sr = deskSequence({ rows: 5, cols: 3, fillOrder: 'skip-row', startCorner: 'front-left' });
+  assert.deepEqual([...new Set(sr.map((d) => d.r))], [0, 2, 4, 1, 3]);
+});
+
+test('đường chéo: mỗi bước sang bàn kề bên hoặc kề chéo', () => {
+  const seq = deskSequence({ rows: 4, cols: 5, fillOrder: 'diagonal', startCorner: 'front-left' });
+  for (let k = 1; k < seq.length; k++) {
+    assert.equal(Math.max(Math.abs(seq[k].r - seq[k - 1].r), Math.abs(seq[k].c - seq[k - 1].c)), 1);
+  }
+});

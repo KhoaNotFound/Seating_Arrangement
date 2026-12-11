@@ -51,8 +51,9 @@ export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsP
         continue;
       }
       const hh = hue(seq.length > 1 ? k / (seq.length - 1) : 0);
+      const late = seq[k].phase === 2; // đợt 2: tô nhạt, viền đứt
       parts.push(
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="hsl(${hh} 85% 80%)" stroke="hsl(${hh} 55% 38%)" stroke-width="${k === 0 ? 2.5 : 1.2}"/>`,
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="hsl(${hh} ${late ? '60% 92%' : '85% 80%'})" stroke="hsl(${hh} 55% ${late ? 58 : 38}%)" stroke-width="${k === 0 ? 2.5 : 1.2}"${late ? ' stroke-dasharray="3 2"' : ''}/>`,
       );
       // Vạch chia chỗ trong bàn nhiều chỗ
       for (let s = 1; s < spd; s++) {
@@ -62,14 +63,16 @@ export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsP
     }
   }
 
-  // Mũi tên nối bàn trước với bàn sau. Hai bàn liền kề: nét liền; quay lại đầu dãy/hàng: nét đứt.
+  // Mũi tên nối bàn trước với bàn sau. Hai bàn sát nhau (kể cả chéo): nét liền; nhảy cách bàn: nét đứt.
   for (let k = 1; k < seq.length; k++) {
     const a = seq[k - 1];
     const b = seq[k];
     const x1 = cx(a.c), y1 = cy(a.r), x2 = cx(b.c), y2 = cy(b.r);
-    const adjacent = Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+    const adjacent = Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c)) === 1; // kể cả bàn chéo ngay cạnh
+    if (a.phase !== b.phase) continue; // không nối đợt 1 sang đợt 2
+    if (b.phase === 2 && mini) continue; // hình nhỏ: chỉ vẽ đường đi đợt 1 cho đỡ rối
     parts.push(
-      `<path class="${adjacent ? 'pv-step' : 'pv-jump'}" d="M${x1},${y1} L${(x1 + x2) / 2},${(y1 + y2) / 2} L${x2},${y2}" marker-mid="url(#${id})"/>`,
+      `<path class="${adjacent ? 'pv-step' : 'pv-jump'}${b.phase === 2 ? ' pv-late' : ''}" d="M${x1},${y1} L${(x1 + x2) / 2},${(y1 + y2) / 2} L${x2},${y2}" marker-mid="url(#${id})"/>`,
     );
   }
 
@@ -82,7 +85,7 @@ export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsP
       const fs = n > 99 ? 9.5 : 11.5;
       seq.forEach((d, k) => {
         parts.push(
-          `<circle class="pv-node${k === 0 ? ' pv-first' : ''}" cx="${cx(d.c)}" cy="${cy(d.r)}" r="${k === 0 ? 10.5 : 9.5}"/>` +
+          `<circle class="pv-node${k === 0 ? ' pv-first' : ''}${d.phase === 2 ? ' pv-late' : ''}" cx="${cx(d.c)}" cy="${cy(d.r)}" r="${k === 0 ? 10.5 : 9.5}"/>` +
             `<text class="pv-num" x="${cx(d.c)}" y="${cy(d.r)}" font-size="${fs}">${k + 1}</text>`,
         );
       });
@@ -109,6 +112,12 @@ export function renderOrderPreview(el, cfg) {
   const cols = clampInt(cfg.cols, 1, 20);
   const used = Math.min(clampInt(cfg.deskCount, 0, 600), rows * cols);
   const word = Number(cfg.seatsPerDesk) > 1 ? 'Bàn' : 'Chỗ';
+  const seq = deskSequence({ rows, cols, deskCount: used, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
+  const firstWave = seq.filter((d) => d.phase !== 2).length;
+  const waveNote =
+    firstWave < seq.length
+      ? ` Ô đậm (1–${firstWave}) là đợt 1, thí sinh ngồi cách nhau; ô nhạt chỉ dùng khi sĩ số vượt ${firstWave * (Number(cfg.seatsPerDesk) || 1)}.`
+      : '';
   el.innerHTML = `
     <div class="pv-room">
       ${strip('front')}
@@ -116,16 +125,16 @@ export function renderOrderPreview(el, cfg) {
       ${strip('back')}
     </div>
     <div class="pv-legend"><span class="pv-grad" aria-hidden="true"></span><span>bàn xếp trước</span><span class="pv-sep">→</span><span>bàn xếp sau</span></div>
-    <p class="hint">Số trong ô là số "${word}" trên sơ đồ. Thí sinh đứng đầu danh sách (SBD hoặc STT nhỏ nhất) ngồi ô 1, rồi lần lượt theo mũi tên.
-    Nét đứt: quay lại đầu dãy hoặc đầu hàng.${used < rows * cols ? ' Ô viền đứt: bàn không dùng.' : ''}</p>`;
+    <p class="hint">Số trong ô là số "${word}" trên sơ đồ. Thí sinh đứng đầu danh sách (SBD hoặc STT nhỏ nhất) ngồi ô 1, rồi lần lượt theo mũi tên.${waveNote}
+    Nét đứt: nhảy sang bàn không sát bàn trước.${used < rows * cols ? ' Ô viền đứt: bàn không dùng.' : ''}</p>`;
 }
 
 /** Vẽ hình thu nhỏ trong các ô chọn "Thứ tự điền chỗ" và "Bắt đầu từ". */
 export function renderOrderTiles(cfg) {
   document.querySelectorAll('[data-fig-fill]').forEach((fig) => {
-    fig.innerHTML = orderSvg({ rows: 3, cols: 3, fillOrder: fig.dataset.figFill, startCorner: cfg.startCorner, mini: true });
+    fig.innerHTML = orderSvg({ rows: 4, cols: 4, fillOrder: fig.dataset.figFill, startCorner: cfg.startCorner, mini: true });
   });
   document.querySelectorAll('[data-fig-corner]').forEach((fig) => {
-    fig.innerHTML = orderSvg({ rows: 3, cols: 3, fillOrder: cfg.fillOrder, startCorner: fig.dataset.figCorner, mini: true });
+    fig.innerHTML = orderSvg({ rows: 4, cols: 4, fillOrder: cfg.fillOrder, startCorner: fig.dataset.figCorner, mini: true });
   });
 }

@@ -91,12 +91,21 @@
           </div>
           <fieldset class="tiles">
             <legend>Thứ tự điền chỗ</legend>
+            <div class="tile-group">Lần lượt</div>
             <div class="tile-grid">
               <label class="tile"><input type="radio" name="fillOrder" value="col-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col-snake"></span><span class="tile-text">Dãy dọc, ziczac</span></label>
               <label class="tile"><input type="radio" name="fillOrder" value="col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col"></span><span class="tile-text">Dãy dọc, cùng chiều</span></label>
               <label class="tile"><input type="radio" name="fillOrder" value="row-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row-snake"></span><span class="tile-text">Hàng ngang, ziczac</span></label>
               <label class="tile"><input type="radio" name="fillOrder" value="row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row"></span><span class="tile-text">Hàng ngang, cùng chiều</span></label>
             </div>
+            <div class="tile-group">Giãn cách (hạn chế nhìn bài)</div>
+            <div class="tile-grid">
+              <label class="tile"><input type="radio" name="fillOrder" value="checker" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="checker"></span><span class="tile-text">Ô cờ (xen kẽ)</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="skip-col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="skip-col"></span><span class="tile-text">Cách dãy</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="skip-row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="skip-row"></span><span class="tile-text">Cách hàng</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="diagonal" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="diagonal"></span><span class="tile-text">Theo đường chéo</span></label>
+            </div>
+            <p class="hint">Giãn cách: phòng dư bàn thì thí sinh ngồi cách nhau; phòng đủ người thì những người ngồi sát nhau phần lớn có SBD cách xa nhau.</p>
           </fieldset>
           <fieldset class="tiles">
             <legend>Bắt đầu từ <span class="legend-note">(vạch xám là phía bảng)</span></legend>
