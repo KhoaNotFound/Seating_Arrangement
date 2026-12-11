@@ -89,21 +89,27 @@
               <option value="random">Ngẫu nhiên</option>
             </select>
           </div>
-          <div class="field"><label for="fillOrder">Thứ tự điền chỗ</label>
-            <select id="fillOrder" data-setting="fillOrder">
-              <option value="col-snake">Theo dãy dọc, đi ziczac (lên rồi xuống)</option>
-              <option value="col">Theo dãy dọc, luôn từ trên xuống</option>
-              <option value="row-snake">Theo hàng ngang, đi ziczac</option>
-              <option value="row">Theo hàng ngang, luôn từ trái sang</option>
-            </select>
-          </div>
-          <div class="field"><label for="startCorner">Bắt đầu từ</label>
-            <select id="startCorner" data-setting="startCorner">
-              <option value="front-left">Bàn đầu, bên trái</option>
-              <option value="front-right">Bàn đầu, bên phải</option>
-              <option value="back-left">Bàn cuối, bên trái</option>
-              <option value="back-right">Bàn cuối, bên phải</option>
-            </select>
+          <fieldset class="tiles">
+            <legend>Thứ tự điền chỗ</legend>
+            <div class="tile-grid">
+              <label class="tile"><input type="radio" name="fillOrder" value="col-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col-snake"></span><span class="tile-text">Dãy dọc, ziczac</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col"></span><span class="tile-text">Dãy dọc, cùng chiều</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="row-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row-snake"></span><span class="tile-text">Hàng ngang, ziczac</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row"></span><span class="tile-text">Hàng ngang, cùng chiều</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="tiles">
+            <legend>Bắt đầu từ <span class="legend-note">(vạch xám là phía bảng)</span></legend>
+            <div class="tile-grid">
+              <label class="tile"><input type="radio" name="startCorner" value="front-left" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="front-left"></span><span class="tile-text">Bàn đầu, bên trái</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="front-right" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="front-right"></span><span class="tile-text">Bàn đầu, bên phải</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="back-left" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="back-left"></span><span class="tile-text">Bàn cuối, bên trái</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="back-right" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="back-right"></span><span class="tile-text">Bàn cuối, bên phải</span></label>
+            </div>
+          </fieldset>
+          <div class="order-preview">
+            <div class="order-preview-title">Xem trước phòng của bạn</div>
+            <div id="orderPreview"></div>
           </div>
           <button type="button" class="btn small" id="btnReshuffle" hidden>Xáo lại ngẫu nhiên</button>
         </section>

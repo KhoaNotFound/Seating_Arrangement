@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { orderSvg } from '../src/preview.js';
+
+test('hình xem trước đánh số đúng số bàn sử dụng', () => {
+  const svg = orderSvg({ rows: 3, cols: 4, deskCount: 10, fillOrder: 'col-snake', startCorner: 'front-left', seatsPerDesk: 2 });
+  assert.equal((svg.match(/class="pv-num"/g) || []).length, 10);
+  assert.equal((svg.match(/class="pv-empty"/g) || []).length, 2);
+  assert.ok(!svg.includes('NaN'));
+});
+
+test('ziczac chỉ có bước liền kề, cùng chiều có bước quay lại', () => {
+  const snake = orderSvg({ rows: 3, cols: 3, fillOrder: 'col-snake', startCorner: 'back-right', mini: true });
+  assert.ok(!snake.includes('pv-jump'));
+  const straight = orderSvg({ rows: 3, cols: 3, fillOrder: 'row', startCorner: 'front-left', mini: true });
+  assert.equal((straight.match(/class="pv-jump"/g) || []).length, 2);
+});

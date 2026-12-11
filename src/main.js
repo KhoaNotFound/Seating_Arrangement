@@ -3,6 +3,7 @@ import { arrange, suggestLayout, clampInt, resolveSortKey, sortStudents } from '
 import { parseTable, textToRows } from './parse-table.js';
 import { renderChart, renderList, renderUnplaced, renderSeatEditor, SORT_LABELS } from './render.js';
 import { SAMPLE_ROWS } from './sample.js';
+import { renderOrderPreview, renderOrderTiles } from './preview.js';
 
 // Chỉ thiết lập phòng/giao diện được lưu trên máy. Danh sách thí sinh chỉ nằm trong bộ nhớ của trang
 // và mất khi đóng hoặc tải lại trang.
@@ -90,6 +91,7 @@ function fillInputs() {
   document.querySelectorAll('[data-setting]').forEach((el) => {
     const v = state.cfg[el.dataset.setting];
     if (el.type === 'checkbox') el.checked = Boolean(v);
+    else if (el.type === 'radio') el.checked = el.value === String(v);
     else el.value = v ?? '';
   });
   $('#chartFontOut').textContent = `${state.cfg.chartFont}px`;
@@ -174,6 +176,9 @@ function render() {
   if (rest.length) warn.push(`<div class="warn">Còn <b>${rest.length}</b> thí sinh chưa có chỗ. Hãy tăng số hàng, số dãy, số bàn hoặc số chỗ mỗi bàn, hoặc xếp tay ở chế độ chỉnh sửa.</div>`);
   if (cfg.deskCount > cfg.rows * cfg.cols) warn.push(`<div class="warn">Số bàn sử dụng (${cfg.deskCount}) lớn hơn số ô trên sơ đồ (${cfg.rows} × ${cfg.cols}), chỉ dùng được ${cfg.rows * cfg.cols} bàn.</div>`);
   $('#warnings').innerHTML = warn.join('');
+
+  renderOrderTiles(cfg);
+  renderOrderPreview($('#orderPreview'), cfg);
 
   $('#btnReshuffle').hidden = cfg.sortKey !== 'random';
   const eb = $('#btnEdit');
@@ -416,7 +421,7 @@ function bindEditing() {
 // ---------- Thiết lập ----------
 function bindSettings() {
   document.querySelectorAll('[data-setting]').forEach((el) => {
-    const evt = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
+    const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' ? 'change' : 'input';
     el.addEventListener(evt, () => {
       const key = el.dataset.setting;
       let v = readInput(el);
