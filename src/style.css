@@ -193,7 +193,11 @@ textarea { resize: vertical; font-family: var(--sans); }
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 2.9rem 1rem 1rem;
+  cursor: grab;
 }
+.chart-scroll.zoomed .chart { margin: 0; }
+.chart-scroll.panning { cursor: grabbing; user-select: none; }
+.chart-scroll.panning * { cursor: grabbing !important; }
 
 /* ---------- Sơ đồ (theo mẫu "Sơ đồ bố trí chỗ ngồi học sinh") ---------- */
 .chart {
@@ -203,7 +207,6 @@ textarea { resize: vertical; font-family: var(--sans); }
   color: var(--ink);
   background: var(--surface);
   width: max-content;
-  min-width: 100%;
   margin: 0 auto;
   padding: 1em 1.4em;
 }
@@ -466,7 +469,7 @@ table.list tr.over td { color: var(--danger); font-weight: 600; }
   .seat.empty { border-style: solid !important; }
   .seat.selected { outline: 0; background: #fff; }
   .layout { display: block; padding: 0; }
-  .chart-scroll { border: 0; padding: 0; overflow: visible; }
+  .chart-scroll { border: 0; padding: 0; overflow: visible; height: auto !important; }
   .chart { padding: 0; margin: 0 auto; min-width: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

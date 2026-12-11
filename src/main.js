@@ -195,6 +195,19 @@ const desktopMq = window.matchMedia('(min-width: 961px)');
 const ZOOM_MIN = 0.15;
 const ZOOM_MAX = 3;
 
+/** Desktop: khung sơ đồ cao đúng phần còn trống của cột phải, để tự cuộn cả 2 chiều khi phóng to. */
+function sizeScroller(print) {
+  const scroller = $('.chart-scroll');
+  if (print || !desktopMq.matches) {
+    scroller.style.height = '';
+    return;
+  }
+  const out = $('.output');
+  const top = scroller.getBoundingClientRect().top - out.getBoundingClientRect().top + out.scrollTop;
+  const h = out.clientHeight - top - parseFloat(getComputedStyle(out).paddingBottom) - 2;
+  scroller.style.height = `${Math.floor(Math.max(320, h))}px`;
+}
+
 /** Tỉ lệ để cả sơ đồ nằm gọn trong khung (desktop: vừa cả bề ngang lẫn chiều cao; điện thoại: vừa bề ngang). */
 function fitZoom(availWidth) {
   const chart = $('#chart');
@@ -210,9 +223,7 @@ function fitZoom(availWidth) {
   const availW = availWidth ?? scroller.clientWidth - padX;
   let z = w > availW && availW > 0 ? availW / w : 1;
   if (availWidth === undefined && desktopMq.matches) {
-    const out = $('.output');
-    const top = scroller.getBoundingClientRect().top - out.getBoundingClientRect().top + out.scrollTop;
-    const availH = out.clientHeight - top - padY - parseFloat(getComputedStyle(out).paddingBottom) - 4;
+    const availH = scroller.clientHeight - padY;
     if (availH > 120 && h > availH) z = Math.min(z, availH / h);
   }
   return Math.max(ZOOM_MIN, Math.min(1, z));
@@ -221,27 +232,78 @@ function fitZoom(availWidth) {
 /** Đặt tỉ lệ sơ đồ: state.zoom = null là "vừa khung". Không ảnh hưởng ảnh/file xuất ra. */
 function fitChart(availWidth) {
   const chart = $('#chart');
-  const z = availWidth !== undefined || state.zoom == null ? fitZoom(availWidth) : state.zoom;
+  const scroller = $('.chart-scroll');
+  scroller.classList.toggle('zoomed', state.zoom != null && availWidth === undefined);
+  if (!scroller.classList.contains('zoomed')) scroller.style.padding = '';
+  sizeScroller(availWidth !== undefined);
+  let z = availWidth !== undefined || state.zoom == null ? fitZoom(availWidth) : state.zoom;
   chart.style.zoom = Math.abs(z - 1) < 0.001 ? '' : String(z);
+  if (state.zoom == null && availWidth === undefined) {
+    // Chữ không co giãn đúng tỉ lệ nên có thể còn tràn vài px: thu thêm cho vừa hẳn.
+    for (let i = 0; i < 3; i++) {
+      const overY = desktopMq.matches ? scroller.scrollHeight - scroller.clientHeight : 0;
+      const overX = scroller.scrollWidth - scroller.clientWidth;
+      if (overY <= 0 && overX <= 0) break;
+      const k = Math.min(
+        overY > 0 ? (scroller.clientHeight - 60) / (scroller.clientHeight - 60 + overY) : 1,
+        overX > 0 ? (scroller.clientWidth - 40) / (scroller.clientWidth - 40 + overX) : 1,
+      );
+      z = Math.max(ZOOM_MIN, z * k * 0.995);
+      chart.style.zoom = String(z);
+    }
+    scroller.scrollLeft = 0;
+    scroller.scrollTop = 0;
+  }
   $('#zoomVal').textContent = `${Math.round(z * 100)}%`;
   $('#zoomFit').disabled = state.zoom == null;
 }
 
-/** Phóng to/thu nhỏ, giữ nguyên điểm (px, py) trong khung (mặc định: giữa khung). */
-function setZoom(next, px, py) {
+/**
+ * Phóng to/thu nhỏ mà điểm của sơ đồ đang nằm dưới (clientX, clientY) đứng yên tại đó
+ * (mặc định: giữa khung). Khi cần, khung được đệm thêm khoảng trống quanh sơ đồ để
+ * điểm đó vẫn ghim được dù sơ đồ đang nhỏ hơn khung hoặc đang ở sát mép.
+ */
+function setZoom(next, clientX, clientY) {
   const scroller = $('.chart-scroll');
   const chart = $('#chart');
   const cur = Number(chart.style.zoom) || 1;
   const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
   if (Math.abs(z - cur) < 0.001) return;
-  const ax = px ?? scroller.clientWidth / 2;
-  const ay = py ?? scroller.clientHeight / 2;
-  const cx = (scroller.scrollLeft + ax) / cur;
-  const cy = (scroller.scrollTop + ay) / cur;
+  const sr = scroller.getBoundingClientRect();
+  const ax = clientX ?? sr.left + scroller.clientWidth / 2;
+  const ay = clientY ?? sr.top + scroller.clientHeight / 2;
+  const r0 = chart.getBoundingClientRect();
+  const fx = (ax - r0.left) / r0.width;
+  const fy = (ay - r0.top) / r0.height;
   state.zoom = z;
   fitChart();
-  scroller.scrollLeft = cx * z - ax;
-  scroller.scrollTop = cy * z - ay;
+  placeChart(ax - fx * chart.getBoundingClientRect().width, ay - fy * chart.getBoundingClientRect().height);
+}
+
+/** Đặt góc trên-trái của sơ đồ tại (left, top) trên màn hình, bằng cách chỉnh lề đệm và vị trí cuộn của khung. */
+function placeChart(left, top) {
+  const scroller = $('.chart-scroll');
+  const chart = $('#chart');
+  scroller.style.padding = '';
+  const cs = getComputedStyle(scroller);
+  const base = ['Top', 'Right', 'Bottom', 'Left'].map((k) => parseFloat(cs[`padding${k}`]));
+  // Một chiều: vị trí mong muốn P (tính từ mép trong khung), kích thước sơ đồ W, bề rộng khung V.
+  const axis = (P, W, V, b0, b1) => {
+    const pad0 = Math.max(b0, P);
+    const scroll = pad0 - P;
+    return [pad0, Math.max(b1, V + scroll - pad0 - W), scroll];
+  };
+  // Lặp 2 lần vì thanh cuộn hiện/ẩn làm đổi bề rộng khung.
+  for (let i = 0; i < 2; i++) {
+    const sr = scroller.getBoundingClientRect();
+    const r = chart.getBoundingClientRect();
+    const [pl, pr, sl] = axis(left - sr.left - scroller.clientLeft, r.width, scroller.clientWidth, base[3], base[1]);
+    let [pt, pb, st] = [base[0], base[2], 0];
+    if (desktopMq.matches) [pt, pb, st] = axis(top - sr.top - scroller.clientTop, r.height, scroller.clientHeight, base[0], base[2]);
+    scroller.style.padding = `${pt}px ${pr}px ${pb}px ${pl}px`;
+    scroller.scrollLeft = sl;
+    if (desktopMq.matches) scroller.scrollTop = st;
+  }
 }
 
 /** Vẽ lại nhưng giữ con trỏ trong ô nhập đang gõ. */
@@ -647,13 +709,48 @@ $('.chart-scroll').addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    const r = e.currentTarget.getBoundingClientRect();
     const cur = Number($('#chart').style.zoom) || 1;
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // dòng → px
-    setZoom(cur * Math.exp(-Math.max(-120, Math.min(120, delta)) * 0.0018), e.clientX - r.left, e.clientY - r.top);
+    setZoom(cur * Math.exp(-Math.max(-120, Math.min(120, delta)) * 0.0018), e.clientX, e.clientY);
   },
   { passive: false },
 );
+
+// Kéo chuột trong khung sơ đồ để di chuyển (vì lăn chuột đã dùng để phóng to/thu nhỏ).
+{
+  const scroller = $('.chart-scroll');
+  let drag = null;
+  scroller.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop, moved: false, id: e.pointerId };
+  });
+  scroller.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      scroller.setPointerCapture(e.pointerId);
+      scroller.classList.add('panning');
+    }
+    scroller.scrollLeft = drag.left - dx;
+    scroller.scrollTop = drag.top - dy;
+  });
+  const end = () => {
+    if (!drag) return;
+    if (drag.moved) {
+      scroller.classList.remove('panning');
+      // Vừa kéo xong thì không coi là bấm chọn chỗ.
+      const swallow = (ev) => ev.stopPropagation();
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+    }
+    drag = null;
+  };
+  scroller.addEventListener('pointerup', end);
+  scroller.addEventListener('pointercancel', end);
+}
 $('#zoomIn').addEventListener('click', () => setZoom((Number($('#chart').style.zoom) || 1) * 1.2));
 $('#zoomOut').addEventListener('click', () => setZoom((Number($('#chart').style.zoom) || 1) / 1.2));
 $('#zoomFit').addEventListener('click', () => {
