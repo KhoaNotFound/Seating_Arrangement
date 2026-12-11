@@ -351,6 +351,8 @@ function bindEditing() {
     state.selected = null;
     render();
     toast(state.editing ? 'Đã bật chỉnh sửa: bấm 2 chỗ để đổi chỗ, sửa trực tiếp trong danh sách.' : 'Đã tắt chỉnh sửa thủ công.');
+    // Điện thoại: mọi thao tác chỉnh sửa nằm ở màn hình Sơ đồ.
+    if (state.editing && !desktopMq.matches) gotoTab('chart');
   });
   $('#btnRearrange').addEventListener('click', () => {
     if (!confirmDiscard()) return;

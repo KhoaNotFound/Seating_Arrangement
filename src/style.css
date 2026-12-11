@@ -62,12 +62,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  padding: 0.9rem 1.5rem;
+  padding: 0.35rem 1.5rem;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
-.app-header h1 { margin: 0; font-size: 1.7rem; color: var(--accent); }
-.app-header .sub { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.app-header h1 { margin: 0; font-size: 1.3rem; color: var(--accent); }
 .header-actions { display: flex; gap: 0.5rem; align-items: center; }
 .fs-control { display: flex; gap: 0.25rem; }
 
@@ -75,8 +74,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .layout {
   display: grid;
   grid-template-columns: minmax(320px, 400px) 1fr;
-  gap: 1.25rem;
-  padding: 1.25rem 1.5rem 2rem;
+  gap: 1rem;
+  padding: 0.8rem 1.2rem 2rem;
   align-items: start;
 }
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
@@ -153,9 +152,12 @@ textarea { resize: vertical; font-family: var(--sans); }
 .dz-title { font-weight: 700; text-decoration: underline; }
 .dz-hint { font-size: 0.85rem; color: var(--muted); }
 .paste { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.privacy { font-size: 0.82rem; margin-top: 0.3rem; }
+.edit-tools { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px dashed var(--line); }
+.edit-tools .btn { width: 100%; }
 
 /* ---------- Kết quả ---------- */
-.output { min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.output { min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .toolbar {
   display: flex;
   justify-content: space-between;
@@ -165,7 +167,7 @@ textarea { resize: vertical; font-family: var(--sans); }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 0.7rem 1rem;
+  padding: 0.45rem 0.8rem;
   position: sticky;
   top: 0;
   z-index: 5;
@@ -342,12 +344,14 @@ textarea { resize: vertical; font-family: var(--sans); }
 
 /* ---------- Chỉnh sửa thủ công ---------- */
 .btn.edit-toggle[aria-pressed='true'] { background: var(--select); border-color: var(--select); color: #1f1300; }
-.edit-help { display: none; padding: 0.65rem 0.9rem; border-radius: 10px; border: 2px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); }
+.edit-help { display: none; padding: 0.5rem 0.7rem; border-radius: 10px; border: 1px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.85rem; }
+.edit-banner { display: none; padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.88rem; }
+body.is-editing .edit-banner { display: block; }
 body.is-editing .edit-help { display: block; }
-.edit-help ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+.edit-help ul { margin: 0; padding-left: 1.1rem; }
 .edit-help li + li { margin-top: 0.3rem; }
 body.is-editing .chart-scroll { border: 2px dashed var(--select); }
-.summary { margin: 0; color: var(--muted); }
+.summary { margin: 0; color: var(--muted); font-size: 0.92rem; flex: 1 1 14rem; min-width: 0; }
 .summary:empty { display: none; }
 .seat-editor, .unplaced { background: var(--surface); border: 2px solid var(--select); border-radius: 12px; padding: 0.75rem 1rem; }
 .se-head { margin-bottom: 0.5rem; }
@@ -428,9 +432,8 @@ table.list tr.over td { color: var(--danger); font-weight: 600; }
   body[data-tab='chart'] .panel,
   body:not([data-tab='chart']) .output { display: none; }
   .toast { bottom: calc(5rem + env(safe-area-inset-bottom)); }
-  .app-header { padding: 0.7rem 1rem; }
-  .app-header h1 { font-size: 1.35rem; }
-  .app-header .sub { font-size: 0.82rem; }
+  .app-header { padding: 0.4rem 1rem; }
+  .app-header h1 { font-size: 1.15rem; }
   .layout { padding: 0.9rem 0.8rem 1.2rem; gap: 0.9rem; }
   .card { padding: 0.9rem; }
   .toolbar { position: static; padding: 0.6rem; gap: 0.5rem; }
@@ -441,8 +444,9 @@ table.list tr.over td { color: var(--danger); font-weight: 600; }
 }
 @media (max-width: 600px) {
   .app-header { flex-wrap: nowrap; gap: 0.5rem; padding: 0.5rem 0.8rem; }
-  .app-header h1 { font-size: 1.1rem; }
-  .app-header .sub { display: none; }
+  .app-header h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-header .brand { min-width: 0; }
+  .toolbar .btn { font-size: 0.85rem; padding: 0.35rem 0.5rem; min-height: 38px; }
   .header-actions { gap: 0.3rem; flex: none; }
   .header-actions .btn { font-size: 0.8rem; padding: 0.3rem 0.5rem; min-height: 34px; }
 }
@@ -455,7 +459,7 @@ table.list tr.over td { color: var(--danger); font-weight: 600; }
     --door: #92400e; --door-bg: #fde68a; --seat-bg: #fff; --desk-bg: #f1f5f9;
   }
   body { background: #fff; }
-  .app-header, .panel, .toolbar, .summary, .edit-help, .seat-editor, .unplaced, #warnings, .list-details, .toast, .zoom-ctl, .mobile-tabs { display: none !important; }
+  .app-header, .panel, .toolbar, .summary, .edit-help, .edit-banner, .seat-editor, .unplaced, #warnings, .list-details, .toast, .zoom-ctl, .mobile-tabs { display: none !important; }
   body { height: auto !important; overflow: visible !important; display: block !important; }
   .output { overflow: visible !important; display: block !important; }
   .chart-scroll { border: 0 !important; }

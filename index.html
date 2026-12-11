@@ -11,14 +11,13 @@
     <header class="app-header">
       <div class="brand">
         <h1>Xếp chỗ ngồi phòng thi</h1>
-        <p class="sub">Theo số báo danh, hoặc số thứ tự khi chưa có SBD. Dữ liệu chỉ xử lý trên máy bạn, không gửi đi và không lưu lại.</p>
       </div>
       <div class="header-actions">
         <div class="fs-control" role="group" aria-label="Cỡ chữ giao diện">
-          <button type="button" class="btn ghost" id="fsDown" title="Giảm cỡ chữ">A−</button>
-          <button type="button" class="btn ghost" id="fsUp" title="Tăng cỡ chữ">A+</button>
+          <button type="button" class="btn small ghost" id="fsDown" title="Giảm cỡ chữ">A−</button>
+          <button type="button" class="btn small ghost" id="fsUp" title="Tăng cỡ chữ">A+</button>
         </div>
-        <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
+        <button type="button" class="btn small ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
       </div>
     </header>
 
@@ -46,6 +45,17 @@
             <select id="sheetSelect"></select>
           </div>
           <p class="status" id="listStatus" role="status">Chưa có danh sách.</p>
+          <p class="hint privacy">Danh sách chỉ xử lý trên máy bạn, không gửi đi và không lưu lại.</p>
+          <div class="edit-tools">
+            <button type="button" class="btn edit-toggle" id="btnEdit" aria-pressed="false">✏️ Chỉnh sửa thủ công: TẮT</button>
+            <button type="button" class="btn small" id="btnRearrange">↻ Xếp lại từ đầu</button>
+            <div class="edit-help">
+              <ul>
+                <li><b>Trước khi xếp:</b> sửa SBD, họ tên… ngay trong bảng danh sách dưới sơ đồ nếu file đọc sai; "+ Thêm thí sinh" cho người còn thiếu; "Xoá" để bỏ dòng thừa hoặc thí sinh vắng. Khi chưa đổi chỗ bằng tay, sơ đồ tự xếp lại.</li>
+                <li><b>Sau khi xếp:</b> bấm chỗ thứ nhất rồi chỗ thứ hai để đổi chỗ (máy tính có thể kéo thả); bấm một chỗ để sửa thông tin, đưa thí sinh ra, hoặc thêm vào chỗ trống.</li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section class="card" data-tab="list">
@@ -164,26 +174,16 @@
 
       <section class="output" data-tab="chart" aria-label="Sơ đồ chỗ ngồi">
         <div class="toolbar">
+          <p class="summary" id="summary" role="status"></p>
           <div class="toolbar-actions">
-            <button type="button" class="btn edit-toggle" id="btnEdit" aria-pressed="false">✏️ Chỉnh sửa thủ công: TẮT</button>
-            <button type="button" class="btn" id="btnRearrange">↻ Xếp lại từ đầu</button>
-          </div>
-          <div class="toolbar-actions">
-            <button type="button" class="btn primary" data-export="png">Tải PNG</button>
-            <button type="button" class="btn primary" data-export="pdf">Tải PDF</button>
-            <button type="button" class="btn primary" data-export="docx">Tải Word</button>
-            <button type="button" class="btn primary" data-export="xlsx">Tải Excel</button>
-            <button type="button" class="btn" id="btnPrint">In</button>
+            <button type="button" class="btn small primary" data-export="png">Tải PNG</button>
+            <button type="button" class="btn small primary" data-export="pdf">Tải PDF</button>
+            <button type="button" class="btn small primary" data-export="docx">Tải Word</button>
+            <button type="button" class="btn small primary" data-export="xlsx">Tải Excel</button>
+            <button type="button" class="btn small" id="btnPrint">In</button>
           </div>
         </div>
-        <p class="summary" id="summary" role="status"></p>
-        <div class="edit-help">
-          <b>Đang chỉnh sửa thủ công.</b>
-          <ul>
-            <li><b>Sửa danh sách (trước khi xếp):</b> trong bảng danh sách bên dưới, sửa SBD, họ tên, ngày sinh… nếu file đọc sai; bấm "+ Thêm thí sinh" để thêm người còn thiếu; bấm "Xoá" để bỏ dòng thừa hoặc thí sinh vắng. Khi chưa đổi chỗ bằng tay, sơ đồ tự xếp lại theo danh sách mới.</li>
-            <li><b>Sửa sơ đồ (sau khi xếp):</b> bấm chỗ thứ nhất rồi bấm chỗ thứ hai để đổi chỗ (hoặc kéo thả); chọn một chỗ để sửa thông tin, đưa thí sinh ra khỏi chỗ, hoặc thêm thí sinh vào chỗ trống.</li>
-          </ul>
-        </div>
+        <div class="edit-banner">✏️ <b>Đang chỉnh sửa:</b> bấm 2 chỗ để đổi chỗ · bấm 1 chỗ để sửa, đưa ra hoặc thêm thí sinh · sửa danh sách ở bảng bên dưới.</div>
         <div id="warnings" role="alert"></div>
         <div id="seatEditor" class="seat-editor" hidden></div>
         <div id="unplaced" class="unplaced" hidden></div>
