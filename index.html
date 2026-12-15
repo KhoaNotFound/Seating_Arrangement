@@ -10,206 +10,207 @@
   <body>
     <header class="app-header">
       <div class="brand">
-        <h1>Xếp chỗ ngồi phòng thi</h1>
+        <h1 data-i18n="app.title">Xếp chỗ ngồi phòng thi</h1>
       </div>
       <div class="header-actions">
-        <div class="fs-control" role="group" aria-label="Cỡ chữ giao diện">
-          <button type="button" class="btn small ghost" id="fsDown" title="Giảm cỡ chữ">A−</button>
-          <button type="button" class="btn small ghost" id="fsUp" title="Tăng cỡ chữ">A+</button>
+        <div class="fs-control" role="group" aria-label="Cỡ chữ giao diện" data-i18n-aria-label="fs.group">
+          <button type="button" class="btn small ghost" id="fsDown" title="Giảm cỡ chữ" data-i18n-title="fs.down">A−</button>
+          <button type="button" class="btn small ghost" id="fsUp" title="Tăng cỡ chữ" data-i18n-title="fs.up">A+</button>
         </div>
+        <button type="button" class="btn small ghost" id="langToggle" lang="en" title="Chuyển giao diện sang tiếng Anh" data-i18n-title="lang.switchTitle"><span class="lang-long" data-i18n="lang.switch">English</span><span class="lang-short" data-i18n="lang.short">EN</span></button>
         <button type="button" class="btn small ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
       </div>
     </header>
 
     <main class="layout">
-      <aside class="panel" aria-label="Thiết lập">
+      <aside class="panel" aria-label="Thiết lập" data-i18n-aria-label="panel.label">
         <section class="card" data-tab="list">
-          <h2>1. Danh sách thí sinh</h2>
+          <h2 data-i18n="s1.title">1. Danh sách thí sinh</h2>
           <label class="dropzone" id="dropzone">
             <input type="file" id="fileInput" accept=".xlsx,.xls,.ods,.csv,.txt" hidden />
-            <span class="dz-title">Chọn file hoặc kéo thả vào đây</span>
-            <span class="dz-hint">Excel (.xlsx, .xls), .ods, .csv. Cần có cột Họ và tên, và SBD hoặc STT.</span>
+            <span data-i18n="s1.dzTitle" class="dz-title">Chọn file hoặc kéo thả vào đây</span>
+            <span data-i18n="s1.dzHint" class="dz-hint">Excel (.xlsx, .xls), .ods, .csv. Cần có cột Họ và tên, và SBD hoặc STT.</span>
           </label>
           <div class="row-actions">
-            <button type="button" class="btn small" id="btnTemplate">Tải file mẫu</button>
-            <button type="button" class="btn small" id="btnSample">Dùng dữ liệu thử</button>
-            <button type="button" class="btn small" id="btnPasteToggle">Dán danh sách</button>
-            <button type="button" class="btn small ghost" id="btnClear">Xoá danh sách</button>
+            <button data-i18n="s1.template" type="button" class="btn small" id="btnTemplate">Tải file mẫu</button>
+            <button data-i18n="s1.sample" type="button" class="btn small" id="btnSample">Dùng dữ liệu thử</button>
+            <button data-i18n="s1.paste" type="button" class="btn small" id="btnPasteToggle">Dán danh sách</button>
+            <button data-i18n="s1.clear" type="button" class="btn small ghost" id="btnClear">Xoá danh sách</button>
           </div>
           <div id="pasteBox" class="paste" hidden>
-            <textarea id="pasteText" rows="6" placeholder="Mỗi dòng một thí sinh, ví dụ:&#10;STT	SBD	Họ và tên&#10;1	010001	Nguyễn Văn An&#10;(có thể dán thẳng từ Excel)"></textarea>
-            <button type="button" class="btn small primary" id="btnPasteApply">Dùng danh sách này</button>
+            <textarea id="pasteText" rows="6" data-i18n-placeholder="s1.pastePlaceholder" placeholder="Mỗi dòng một thí sinh, ví dụ:&#10;STT	SBD	Họ và tên&#10;1	010001	Nguyễn Văn An&#10;(có thể dán thẳng từ Excel)"></textarea>
+            <button data-i18n="s1.pasteApply" type="button" class="btn small primary" id="btnPasteApply">Dùng danh sách này</button>
           </div>
           <div class="field" id="sheetField" hidden>
-            <label for="sheetSelect">Trang tính</label>
+            <label data-i18n="s1.sheet" for="sheetSelect">Trang tính</label>
             <select id="sheetSelect"></select>
           </div>
           <p class="status" id="listStatus" role="status">Chưa có danh sách.</p>
-          <p class="hint privacy">Danh sách chỉ xử lý trên máy bạn, không gửi đi và không lưu lại.</p>
+          <p data-i18n="s1.privacy" class="hint privacy">Danh sách chỉ xử lý trên máy bạn, không gửi đi và không lưu lại.</p>
           <div class="edit-tools">
             <button type="button" class="btn edit-toggle" id="btnEdit" aria-pressed="false">✏️ Chỉnh sửa thủ công: TẮT</button>
-            <button type="button" class="btn small" id="btnRearrange">↻ Xếp lại từ đầu</button>
+            <button data-i18n="edit.rearrange" type="button" class="btn small" id="btnRearrange">↻ Xếp lại từ đầu</button>
             <div class="edit-help">
               <ul>
-                <li><b>Trước khi xếp:</b> sửa SBD, họ tên… ngay trong bảng danh sách dưới sơ đồ nếu file đọc sai; "+ Thêm thí sinh" cho người còn thiếu; "Xoá" để bỏ dòng thừa hoặc thí sinh vắng. Khi chưa đổi chỗ bằng tay, sơ đồ tự xếp lại.</li>
-                <li><b>Sau khi xếp:</b> bấm chỗ thứ nhất rồi chỗ thứ hai để đổi chỗ (máy tính có thể kéo thả); bấm một chỗ để sửa thông tin, đưa thí sinh ra, hoặc thêm vào chỗ trống.</li>
+                <li data-i18n-html="edit.helpBefore"><b>Trước khi xếp:</b> sửa SBD, họ tên… ngay trong bảng danh sách dưới sơ đồ nếu file đọc sai; "+ Thêm thí sinh" cho người còn thiếu; "Xoá" để bỏ dòng thừa hoặc thí sinh vắng. Khi chưa đổi chỗ bằng tay, sơ đồ tự xếp lại.</li>
+                <li data-i18n-html="edit.helpAfter"><b>Sau khi xếp:</b> bấm chỗ thứ nhất rồi chỗ thứ hai để đổi chỗ (máy tính có thể kéo thả); bấm một chỗ để sửa thông tin, đưa thí sinh ra, hoặc thêm vào chỗ trống.</li>
               </ul>
             </div>
           </div>
         </section>
 
         <section class="card" data-tab="list">
-          <h2>2. Thông tin phòng thi</h2>
-          <p class="hint top">Ô nào bỏ trống sẽ in thành dấu chấm để điền tay.</p>
-          <div class="field"><label for="examName">Kỳ kiểm tra</label><input id="examName" data-setting="examName" placeholder="CUỐI KỲ I, NH 2026-2027" /></div>
-          <div class="field"><label for="school">Hội đồng coi kiểm tra</label><input id="school" data-setting="school" placeholder="TRƯỜNG THCS ..." /></div>
+          <h2 data-i18n="s2.title">2. Thông tin phòng thi</h2>
+          <p data-i18n="s2.hint" class="hint top">Ô nào bỏ trống sẽ in thành dấu chấm để điền tay.</p>
+          <div class="field"><label data-i18n="s2.examName" for="examName">Kỳ kiểm tra</label><input id="examName" data-setting="examName" data-i18n-placeholder="s2.examNamePh" placeholder="CUỐI KỲ I, NH 2026-2027" /></div>
+          <div class="field"><label data-i18n="s2.school" for="school">Hội đồng coi kiểm tra</label><input id="school" data-setting="school" data-i18n-placeholder="s2.schoolPh" placeholder="TRƯỜNG THCS ..." /></div>
           <div class="grid2">
-            <div class="field"><label for="roomName">Phòng KT số</label><input id="roomName" data-setting="roomName" placeholder="01" /></div>
-            <div class="field"><label for="subject">Môn</label><input id="subject" data-setting="subject" placeholder="Ngữ văn" /></div>
-            <div class="field"><label for="examDate">Ngày kiểm tra</label><input id="examDate" data-setting="examDate" placeholder="04/01/2027" inputmode="numeric" /></div>
-            <div class="field"><label for="session">Buổi (không bắt buộc)</label><input id="session" data-setting="session" placeholder="Sáng" /></div>
+            <div class="field"><label data-i18n="s2.room" for="roomName">Phòng KT số</label><input id="roomName" data-setting="roomName" placeholder="01" /></div>
+            <div class="field"><label data-i18n="s2.subject" for="subject">Môn</label><input id="subject" data-setting="subject" data-i18n-placeholder="s2.subjectPh" placeholder="Ngữ văn" /></div>
+            <div class="field"><label data-i18n="s2.date" for="examDate">Ngày kiểm tra</label><input id="examDate" data-setting="examDate" placeholder="04/01/2027" inputmode="numeric" /></div>
+            <div class="field"><label data-i18n="s2.session" for="session">Buổi (không bắt buộc)</label><input id="session" data-setting="session" data-i18n-placeholder="s2.sessionPh" placeholder="Sáng" /></div>
           </div>
         </section>
 
         <section class="card" data-tab="setup">
-          <h2>3. Bố trí phòng</h2>
+          <h2 data-i18n="s3.title">3. Bố trí phòng</h2>
           <div class="grid2">
-            <div class="field"><label for="rows">Số hàng bàn</label><input id="rows" type="number" min="1" max="30" data-setting="rows" /></div>
-            <div class="field"><label for="cols">Số dãy (cột) bàn</label><input id="cols" type="number" min="1" max="20" data-setting="cols" /></div>
-            <div class="field"><label for="deskCount">Số bàn sử dụng</label><input id="deskCount" type="number" min="1" data-setting="deskCount" /></div>
-            <div class="field"><label for="seatsPerDesk">Số chỗ mỗi bàn</label>
+            <div class="field"><label data-i18n="s3.rows" for="rows">Số hàng bàn</label><input id="rows" type="number" min="1" max="30" data-setting="rows" /></div>
+            <div class="field"><label data-i18n="s3.cols" for="cols">Số dãy (cột) bàn</label><input id="cols" type="number" min="1" max="20" data-setting="cols" /></div>
+            <div class="field"><label data-i18n="s3.deskCount" for="deskCount">Số bàn sử dụng</label><input id="deskCount" type="number" min="1" data-setting="deskCount" /></div>
+            <div class="field"><label data-i18n="s3.seatsPerDesk" for="seatsPerDesk">Số chỗ mỗi bàn</label>
               <select id="seatsPerDesk" data-setting="seatsPerDesk">
-                <option value="1">1 chỗ</option><option value="2">2 chỗ</option><option value="3">3 chỗ</option><option value="4">4 chỗ</option>
+                <option value="1" data-i18n-n="1">1 chỗ</option><option value="2" data-i18n-n="2">2 chỗ</option><option value="3" data-i18n-n="3">3 chỗ</option><option value="4" data-i18n-n="4">4 chỗ</option>
               </select>
             </div>
           </div>
-          <button type="button" class="btn small" id="btnSuggest">Tự tính số hàng theo sĩ số (giữ số dãy)</button>
+          <button data-i18n="s3.suggest" type="button" class="btn small" id="btnSuggest">Tự tính số hàng theo sĩ số (giữ số dãy)</button>
           <p class="hint" id="capacityInfo"></p>
         </section>
 
         <section class="card" data-tab="setup">
-          <h2>4. Cách xếp</h2>
-          <div class="field"><label for="sortKey">Xếp theo</label>
+          <h2 data-i18n="s4.title">4. Cách xếp</h2>
+          <div class="field"><label data-i18n="s4.sortBy" for="sortKey">Xếp theo</label>
             <select id="sortKey" data-setting="sortKey">
-              <option value="auto">Tự động (SBD, nếu chưa có thì STT)</option>
-              <option value="sbd">Số báo danh</option>
-              <option value="stt">Số thứ tự</option>
-              <option value="name">Tên (A → Z)</option>
-              <option value="original">Thứ tự trong file</option>
-              <option value="random">Ngẫu nhiên</option>
+              <option value="auto" data-i18n="sort.auto">Tự động (SBD, nếu chưa có thì STT)</option>
+              <option value="sbd" data-i18n="sort.sbd">Số báo danh</option>
+              <option value="stt" data-i18n="sort.stt">Số thứ tự</option>
+              <option value="name" data-i18n="sort.name">Tên (A → Z)</option>
+              <option value="original" data-i18n="sort.original">Thứ tự trong file</option>
+              <option value="random" data-i18n="sort.random">Ngẫu nhiên</option>
             </select>
           </div>
           <fieldset class="tiles">
-            <legend>Thứ tự điền chỗ</legend>
-            <div class="tile-group">Lần lượt</div>
+            <legend data-i18n="s4.fillOrder">Thứ tự điền chỗ</legend>
+            <div data-i18n="s4.sequential" class="tile-group">Lần lượt</div>
             <div class="tile-grid">
-              <label class="tile"><input type="radio" name="fillOrder" value="col-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col-snake"></span><span class="tile-text">Dãy dọc, ziczac</span></label>
-              <label class="tile"><input type="radio" name="fillOrder" value="col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col"></span><span class="tile-text">Dãy dọc, cùng chiều</span></label>
-              <label class="tile"><input type="radio" name="fillOrder" value="row-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row-snake"></span><span class="tile-text">Hàng ngang, ziczac</span></label>
-              <label class="tile"><input type="radio" name="fillOrder" value="row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row"></span><span class="tile-text">Hàng ngang, cùng chiều</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="col-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col-snake"></span><span class="tile-text" data-i18n="fill.col-snake">Dãy dọc, ziczac</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="col"></span><span class="tile-text" data-i18n="fill.col">Dãy dọc, cùng chiều</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="row-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row-snake"></span><span class="tile-text" data-i18n="fill.row-snake">Hàng ngang, ziczac</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row"></span><span class="tile-text" data-i18n="fill.row">Hàng ngang, cùng chiều</span></label>
             </div>
-            <div class="tile-group">Giãn cách (hạn chế nhìn bài)</div>
+            <div data-i18n="s4.spaced" class="tile-group">Giãn cách (hạn chế nhìn bài)</div>
             <div class="tile-grid">
-              <label class="tile"><input type="radio" name="fillOrder" value="checker" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="checker"></span><span class="tile-text">Ô cờ (xen kẽ)</span></label>
-              <label class="tile"><input type="radio" name="fillOrder" value="skip-col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="skip-col"></span><span class="tile-text">Cách dãy</span></label>
-              <label class="tile"><input type="radio" name="fillOrder" value="skip-row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="skip-row"></span><span class="tile-text">Cách hàng</span></label>
-              <label class="tile"><input type="radio" name="fillOrder" value="diagonal" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="diagonal"></span><span class="tile-text">Theo đường chéo</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="checker" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="checker"></span><span class="tile-text" data-i18n="fill.checker">Ô cờ (xen kẽ)</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="skip-col" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="skip-col"></span><span class="tile-text" data-i18n="fill.skip-col">Cách dãy</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="skip-row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="skip-row"></span><span class="tile-text" data-i18n="fill.skip-row">Cách hàng</span></label>
+              <label class="tile"><input type="radio" name="fillOrder" value="diagonal" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="diagonal"></span><span class="tile-text" data-i18n="fill.diagonal">Theo đường chéo</span></label>
             </div>
-            <p class="hint">Giãn cách: phòng dư chỗ thì thí sinh ngồi cách nhau; phòng đủ người thì những người ngồi sát nhau phần lớn có SBD cách xa nhau. Bàn 2 chỗ: ô cờ và cách dãy cho mỗi bàn một người trước, rồi mới ngồi kín.</p>
+            <p class="hint" data-i18n="s4.spacedHint">Giãn cách: phòng dư chỗ thì thí sinh ngồi cách nhau; phòng đủ người thì những người ngồi sát nhau phần lớn có SBD cách xa nhau. Bàn 2 chỗ: ô cờ và cách dãy cho mỗi bàn một người trước, rồi mới ngồi kín.</p>
           </fieldset>
           <fieldset class="tiles">
-            <legend>Bắt đầu từ <span class="legend-note">(vạch xám là phía bảng)</span></legend>
+            <legend><span data-i18n="s4.startFrom">Bắt đầu từ</span> <span class="legend-note" data-i18n="s4.startNote">(vạch xám là phía bảng)</span></legend>
             <div class="tile-grid">
-              <label class="tile"><input type="radio" name="startCorner" value="front-left" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="front-left"></span><span class="tile-text">Bàn đầu, bên trái</span></label>
-              <label class="tile"><input type="radio" name="startCorner" value="front-right" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="front-right"></span><span class="tile-text">Bàn đầu, bên phải</span></label>
-              <label class="tile"><input type="radio" name="startCorner" value="back-left" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="back-left"></span><span class="tile-text">Bàn cuối, bên trái</span></label>
-              <label class="tile"><input type="radio" name="startCorner" value="back-right" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="back-right"></span><span class="tile-text">Bàn cuối, bên phải</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="front-left" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="front-left"></span><span class="tile-text" data-i18n="corner.front-left">Bàn đầu, bên trái</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="front-right" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="front-right"></span><span class="tile-text" data-i18n="corner.front-right">Bàn đầu, bên phải</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="back-left" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="back-left"></span><span class="tile-text" data-i18n="corner.back-left">Bàn cuối, bên trái</span></label>
+              <label class="tile"><input type="radio" name="startCorner" value="back-right" data-setting="startCorner" /><span class="tile-fig" data-fig-corner="back-right"></span><span class="tile-text" data-i18n="corner.back-right">Bàn cuối, bên phải</span></label>
             </div>
           </fieldset>
           <div class="order-preview">
-            <div class="order-preview-title">Xem trước phòng của bạn</div>
+            <div data-i18n="s4.preview" class="order-preview-title">Xem trước phòng của bạn</div>
             <div id="orderPreview"></div>
           </div>
-          <button type="button" class="btn small" id="btnReshuffle" hidden>Xáo lại ngẫu nhiên</button>
+          <button data-i18n="s4.reshuffle" type="button" class="btn small" id="btnReshuffle" hidden>Xáo lại ngẫu nhiên</button>
         </section>
 
         <section class="card" data-tab="setup">
-          <h2>5. Cửa vào và giám thị</h2>
+          <h2 data-i18n="s5.title">5. Cửa vào và giám thị</h2>
           <div class="grid1">
-            <div class="field"><label for="doorPos">Cửa vào</label>
+            <div class="field"><label data-i18n="s5.door" for="doorPos">Cửa vào</label>
               <select id="doorPos" data-setting="doorPos">
-                <option value="front-left">Phía trên, bên trái</option>
-                <option value="front-right">Phía trên, bên phải</option>
-                <option value="back-left">Phía dưới, bên trái</option>
-                <option value="back-right">Phía dưới, bên phải</option>
+                <option value="front-left" data-i18n="pos.front-left">Phía trên, bên trái</option>
+                <option value="front-right" data-i18n="pos.front-right">Phía trên, bên phải</option>
+                <option value="back-left" data-i18n="pos.back-left">Phía dưới, bên trái</option>
+                <option value="back-right" data-i18n="pos.back-right">Phía dưới, bên phải</option>
               </select>
             </div>
-            <div class="field"><label for="teacherPos">Bàn giám thị 1</label>
+            <div class="field"><label data-i18n="s5.teacher" for="teacherPos">Bàn giám thị 1</label>
               <select id="teacherPos" data-setting="teacherPos">
-                <option value="front-left">Phía trên, bên trái</option>
-                <option value="front-center">Phía trên, ở giữa</option>
-                <option value="front-right">Phía trên, bên phải</option>
-                <option value="back-center">Phía dưới, ở giữa</option>
+                <option value="front-left" data-i18n="pos.front-left">Phía trên, bên trái</option>
+                <option value="front-center" data-i18n="pos.front-center">Phía trên, ở giữa</option>
+                <option value="front-right" data-i18n="pos.front-right">Phía trên, bên phải</option>
+                <option value="back-center" data-i18n="pos.back-center">Phía dưới, ở giữa</option>
               </select>
             </div>
           </div>
-          <div class="checks one"><label><input type="checkbox" data-setting="showProctor2" /> Đánh dấu vị trí ngồi của giám thị 2 (cuối phòng)</label></div>
+          <div class="checks one"><label><input type="checkbox" data-setting="showProctor2" /> <span data-i18n="s5.proctor2">Đánh dấu vị trí ngồi của giám thị 2 (cuối phòng)</span></label></div>
         </section>
 
         <section class="card" data-tab="setup">
-          <h2>6. Hiển thị</h2>
+          <h2 data-i18n="s6.title">6. Hiển thị</h2>
           <div class="checks">
-            <label><input type="checkbox" data-setting="showName" /> Họ và tên</label>
-            <label><input type="checkbox" data-setting="showDob" /> Ngày sinh</label>
-            <label><input type="checkbox" data-setting="showClass" /> Lớp</label>
-            <label><input type="checkbox" data-setting="showDeskNo" /> Số chỗ / số bàn</label>
-            <label><input type="checkbox" data-setting="underline" /> Gạch chân họ tên</label>
+            <label><input type="checkbox" data-setting="showName" /> <span data-i18n="s6.name">Họ và tên</span></label>
+            <label><input type="checkbox" data-setting="showDob" /> <span data-i18n="s6.dob">Ngày sinh</span></label>
+            <label><input type="checkbox" data-setting="showClass" /> <span data-i18n="s6.class">Lớp</span></label>
+            <label><input type="checkbox" data-setting="showDeskNo" /> <span data-i18n="s6.deskNo">Số chỗ / số bàn</span></label>
+            <label><input type="checkbox" data-setting="underline" /> <span data-i18n="s6.underline">Gạch chân họ tên</span></label>
           </div>
-          <div class="field"><label for="chartFont">Cỡ chữ sơ đồ: <output id="chartFontOut"></output></label>
+          <div class="field"><label for="chartFont"><span data-i18n="s6.chartFont">Cỡ chữ sơ đồ:</span> <output id="chartFontOut"></output></label>
             <input id="chartFont" type="range" min="12" max="28" step="1" data-setting="chartFont" />
           </div>
-          <button type="button" class="btn small ghost" id="btnReset">Khôi phục thiết lập mặc định</button>
+          <button data-i18n="s6.reset" type="button" class="btn small ghost" id="btnReset">Khôi phục thiết lập mặc định</button>
         </section>
       </aside>
 
-      <section class="output" data-tab="chart" aria-label="Sơ đồ chỗ ngồi">
+      <section class="output" data-tab="chart" aria-label="Sơ đồ chỗ ngồi" data-i18n-aria-label="out.label">
         <div class="toolbar">
           <p class="summary" id="summary" role="status"></p>
           <div class="toolbar-actions">
-            <button type="button" class="btn small primary" data-export="png">Tải PNG</button>
-            <button type="button" class="btn small primary" data-export="pdf">Tải PDF</button>
-            <button type="button" class="btn small primary" data-export="docx">Tải Word</button>
-            <button type="button" class="btn small primary" data-export="xlsx">Tải Excel</button>
-            <button type="button" class="btn small" id="btnPrint">In</button>
+            <button data-i18n="out.png" type="button" class="btn small primary" data-export="png">Tải PNG</button>
+            <button data-i18n="out.pdf" type="button" class="btn small primary" data-export="pdf">Tải PDF</button>
+            <button data-i18n="out.docx" type="button" class="btn small primary" data-export="docx">Tải Word</button>
+            <button data-i18n="out.xlsx" type="button" class="btn small primary" data-export="xlsx">Tải Excel</button>
+            <button data-i18n="out.print" type="button" class="btn small" id="btnPrint">In</button>
           </div>
         </div>
-        <div class="edit-banner">✏️ <b>Đang chỉnh sửa:</b> bấm 2 chỗ để đổi chỗ · bấm 1 chỗ để sửa, đưa ra hoặc thêm thí sinh · sửa danh sách ở bảng bên dưới.</div>
+        <div class="edit-banner" data-i18n-html="out.editBanner">✏️ <b>Đang chỉnh sửa:</b> bấm 2 chỗ để đổi chỗ · bấm 1 chỗ để sửa, đưa ra hoặc thêm thí sinh · sửa danh sách ở bảng bên dưới.</div>
         <div id="warnings" role="alert"></div>
         <div id="seatEditor" class="seat-editor" hidden></div>
         <div id="unplaced" class="unplaced" hidden></div>
         <div class="chart-wrap">
-          <div class="zoom-ctl" role="group" aria-label="Phóng to, thu nhỏ sơ đồ">
-            <button type="button" class="btn tiny" id="zoomOut" title="Thu nhỏ">−</button>
+          <div class="zoom-ctl" role="group" aria-label="Phóng to, thu nhỏ sơ đồ" data-i18n-aria-label="zoom.group">
+            <button type="button" class="btn tiny" id="zoomOut" title="Thu nhỏ" data-i18n-title="zoom.out">−</button>
             <span class="zoom-val" id="zoomVal">100%</span>
-            <button type="button" class="btn tiny" id="zoomIn" title="Phóng to">+</button>
-            <button type="button" class="btn tiny" id="zoomFit" title="Thu vừa khung">Vừa khung</button>
+            <button type="button" class="btn tiny" id="zoomIn" title="Phóng to" data-i18n-title="zoom.in">+</button>
+            <button type="button" class="btn tiny" id="zoomFit" title="Thu vừa khung" data-i18n-title="zoom.fitTitle" data-i18n="zoom.fit">Vừa khung</button>
           </div>
-          <div class="chart-scroll" title="Lăn chuột để phóng to, thu nhỏ">
+          <div class="chart-scroll" title="Lăn chuột để phóng to, thu nhỏ" data-i18n-title="zoom.wheel">
             <div id="chart" class="chart"></div>
           </div>
         </div>
         <details class="list-details" id="listDetails" open>
-          <summary>Danh sách thí sinh và vị trí ngồi</summary>
-          <button type="button" class="btn small primary add-btn" id="btnAddStudent" hidden>+ Thêm thí sinh</button>
+          <summary data-i18n="out.listSummary">Danh sách thí sinh và vị trí ngồi</summary>
+          <button data-i18n="out.addStudent" type="button" class="btn small primary add-btn" id="btnAddStudent" hidden>+ Thêm thí sinh</button>
           <div class="table-wrap"><table class="list" id="listTable"></table></div>
         </details>
       </section>
     </main>
 
-    <nav class="mobile-tabs" aria-label="Chuyển màn hình">
-      <button type="button" data-goto="list" aria-current="page"><span class="tab-no">1</span>Danh sách</button>
-      <button type="button" data-goto="setup"><span class="tab-no">2</span>Bố trí, cách xếp</button>
-      <button type="button" data-goto="chart"><span class="tab-no">3</span>Sơ đồ</button>
+    <nav class="mobile-tabs" aria-label="Chuyển màn hình" data-i18n-aria-label="tabs.label">
+      <button type="button" data-goto="list" aria-current="page"><span class="tab-no">1</span><span data-i18n="tabs.list">Danh sách</span></button>
+      <button type="button" data-goto="setup"><span class="tab-no">2</span><span data-i18n="tabs.setup">Bố trí, cách xếp</span></button>
+      <button type="button" data-goto="chart"><span class="tab-no">3</span><span data-i18n="tabs.chart">Sơ đồ</span></button>
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.js"></script>

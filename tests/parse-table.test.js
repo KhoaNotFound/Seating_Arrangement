@@ -45,3 +45,22 @@ test('chỉ dán tên, mỗi dòng một người', () => {
   const { students } = parseTable(textToRows('Nguyễn Văn An\nTrần Thị Bình'));
   assert.deepEqual(students.map((s) => s.name), ['Nguyễn Văn An', 'Trần Thị Bình']);
 });
+
+test('nhận tiêu đề cột tiếng Anh (file mẫu bản tiếng Anh)', () => {
+  const rows = [
+    ['................ SECONDARY SCHOOL'],
+    ['EXAM ROOM CANDIDATE LIST'],
+    ['Room: 01', '', 'Subject: Literature', '', 'Date: 04/01/2027'],
+    [],
+    ['No.', 'Candidate No.', 'Full name', 'Date of birth', 'Class', 'Note'],
+    ['1', '010001', 'Nguyen Van An', '12/03/2009', '10A1', ''],
+    ['2', '010002', 'Tran Thi Binh', '05/07/2009', '10A2', ''],
+  ];
+  const { students, header } = parseTable(rows);
+  assert.equal(header, true);
+  assert.equal(students.length, 2);
+  assert.deepEqual(
+    { stt: students[1].stt, sbd: students[1].sbd, name: students[1].name, dob: students[1].dob, cls: students[1].cls },
+    { stt: '2', sbd: '010002', name: 'Tran Thi Binh', dob: '05/07/2009', cls: '10A2' },
+  );
+});

@@ -69,6 +69,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .app-header h1 { margin: 0; font-size: 1.3rem; color: var(--accent); }
 .header-actions { display: flex; gap: 0.5rem; align-items: center; }
 .fs-control { display: flex; gap: 0.25rem; }
+#langToggle .lang-short { display: none; }
 
 /* ---------- Bố cục ---------- */
 .layout {
@@ -452,6 +453,8 @@ table.list tr.over td { color: var(--danger); font-weight: 600; }
   .toolbar .btn { font-size: 0.85rem; padding: 0.35rem 0.5rem; min-height: 38px; }
   .header-actions { gap: 0.3rem; flex: none; }
   .header-actions .btn { font-size: 0.8rem; padding: 0.3rem 0.5rem; min-height: 34px; }
+  #langToggle .lang-long { display: none; }
+  #langToggle .lang-short { display: inline; }
 }
 
 /* ---------- In ---------- */

@@ -11,17 +11,17 @@ export function normalize(text) {
     .trim();
 }
 
-// Mỗi trường: danh sách tiêu đề cột được nhận diện (đã chuẩn hoá, so khớp nguyên cụm).
+// Mỗi trường: danh sách tiêu đề cột được nhận diện (đã chuẩn hoá, so khớp nguyên cụm), tiếng Việt và tiếng Anh.
 const HEADER_ALIASES = {
-  stt: ['stt', 'tt', 'so tt', 'so thu tu', 'thu tu', 'no'],
-  sbd: ['sbd', 'so bao danh', 'so bd', 'ma du thi', 'ma thi sinh', 'ma ts', 'ma hs', 'ma hoc sinh'],
-  name: ['ho va ten', 'ho ten', 'ho va ten thi sinh', 'ho ten thi sinh', 'ho va ten hoc sinh', 'ho ten hoc sinh', 'full name', 'name'],
+  stt: ['stt', 'tt', 'so tt', 'so thu tu', 'thu tu', 'no', 'number', 'list no', 'order'],
+  sbd: ['sbd', 'so bao danh', 'so bd', 'ma du thi', 'ma thi sinh', 'ma ts', 'ma hs', 'ma hoc sinh', 'candidate no', 'candidate number', 'candidate id', 'exam no', 'exam number', 'registration no', 'student id'],
+  name: ['ho va ten', 'ho ten', 'ho va ten thi sinh', 'ho ten thi sinh', 'ho va ten hoc sinh', 'ho ten hoc sinh', 'full name', 'name', 'student name', 'candidate name'],
   last: ['ho', 'ho dem', 'ho va dem', 'ho va ten dem', 'ho lot', 'ho chu dem'],
   first: ['ten'],
-  dob: ['ngay sinh', 'ns', 'ngay thang nam sinh', 'sinh ngay', 'dob'],
+  dob: ['ngay sinh', 'ns', 'ngay thang nam sinh', 'sinh ngay', 'dob', 'date of birth', 'birth date', 'birthday'],
   cls: ['lop', 'lop hoc', 'class'],
-  gender: ['gioi tinh', 'gt', 'phai', 'nam nu'],
-  note: ['ghi chu', 'note'],
+  gender: ['gioi tinh', 'gt', 'phai', 'nam nu', 'gender', 'sex'],
+  note: ['ghi chu', 'note', 'notes'],
 };
 
 function matchField(cell) {
