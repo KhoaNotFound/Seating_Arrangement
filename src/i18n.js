@@ -105,7 +105,6 @@ const vi = {
   's6.dob': 'Ngày sinh',
   's6.class': 'Lớp',
   's6.deskNo': 'Số chỗ / số bàn',
-  's6.underline': 'Gạch chân họ tên',
   's6.chartFont': 'Cỡ chữ sơ đồ:',
   's6.reset': 'Khôi phục thiết lập mặc định',
 
@@ -134,6 +133,7 @@ const vi = {
   'msg.capacity': (cap, desks, spd, n) => `Sức chứa: ${cap} chỗ (${desks} bàn × ${spd} chỗ). Sĩ số: ${n}.`,
   'msg.summary': (placed, total, rows, cols, sort) => `Đã xếp ${placed}/${total} thí sinh vào ${rows} hàng × ${cols} dãy, theo ${sort}.`,
   'msg.summaryDirty': ' Có chỉnh sửa thủ công.',
+  'msg.dropouts': (k) => ` Trong đó ${k} em bỏ học (giữ ghế trống).`,
   'warn.noList':
     'Chưa có danh sách thí sinh. Chọn file ở mục 1, bấm <b>Dùng dữ liệu thử</b> để xem trước, hoặc bật <b>Chỉnh sửa thủ công</b> để nhập tay.',
   'warn.unplaced': (n) =>
@@ -151,6 +151,7 @@ const vi = {
   'load.withSbd': (k, n) => `có SBD: ${k}/${n}`,
   'load.noSbd': 'chưa có SBD, sẽ xếp theo số thứ tự',
   'load.done': (n, src, basis) => `Đã nạp <b>${n}</b> thí sinh từ ${src} (${basis}).`,
+  'load.dropouts': (k, list) => ` <b>${k}</b> em bỏ học (tô đỏ hoặc ghi chú "Bỏ học"): ${list}. Các em này vẫn giữ ghế theo thứ tự nhưng ghế để trống.`,
   'load.noHeader': ' Không thấy dòng tiêu đề, cột đã được đoán tự động.',
   'load.filled': (list) => ` Đã điền sẵn ${list} ở mục 2 (ô tô xanh), hãy xem lại.`,
   'load.reading': 'Đang đọc file…',
@@ -196,6 +197,7 @@ const vi = {
   'chart.sign2': 'GIÁM THỊ 2',
   'chart.signNote': '(Ký, ghi rõ họ tên)',
   'chart.empty': 'Trống',
+  'chart.dropout': 'Bỏ học',
   'chart.desk': 'Bàn',
   'chart.seat': 'Chỗ',
   'chart.stt': (n) => `STT ${n}`,
@@ -209,6 +211,7 @@ const vi = {
   'col.seat': 'Chỗ',
   'col.row': 'Hàng',
   'col.col': 'Dãy',
+  'col.note': 'Ghi chú',
   'list.unseated': 'Chưa có chỗ',
   'list.empty': 'Chưa có thí sinh.',
   'list.emptyEdit': ' Bấm "Thêm thí sinh" để nhập tay.',
@@ -224,6 +227,8 @@ const vi = {
   'se.deselect': 'Bỏ chọn',
   'se.swapHint': (where) => `${where}. Bấm vào chỗ khác để đổi chỗ.`,
   'se.unseat': 'Đưa ra khỏi chỗ',
+  'se.drop': 'Đánh dấu bỏ học',
+  'se.undrop': 'Bỏ đánh dấu bỏ học',
   'se.delete': 'Xoá thí sinh',
 
   // Khung xem trước (preview.js)
@@ -356,7 +361,6 @@ const en = {
   's6.dob': 'Date of birth',
   's6.class': 'Class',
   's6.deskNo': 'Seat / desk number',
-  's6.underline': 'Underline names',
   's6.chartFont': 'Chart font size:',
   's6.reset': 'Restore default settings',
 
@@ -384,6 +388,7 @@ const en = {
   'msg.capacity': (cap, desks, spd, n) => `Capacity: ${cap} seats (${desks} desks × ${spd}). Candidates: ${n}.`,
   'msg.summary': (placed, total, rows, cols, sort) => `Seated ${placed}/${total} candidates in ${rows} rows × ${cols} columns, by ${sort}.`,
   'msg.summaryDirty': ' Edited by hand.',
+  'msg.dropouts': (k) => ` Including ${k} who dropped out (seat kept empty).`,
   'warn.noList':
     'No candidate list yet. Choose a file in section 1, click <b>Use sample data</b> for a preview, or turn on <b>Manual editing</b> to type the list in.',
   'warn.unplaced': (n) =>
@@ -401,6 +406,7 @@ const en = {
   'load.withSbd': (k, n) => `with candidate number: ${k}/${n}`,
   'load.noSbd': 'no candidate numbers, will order by list number',
   'load.done': (n, src, basis) => `Loaded <b>${n}</b> candidates from ${src} (${basis}).`,
+  'load.dropouts': (k, list) => ` <b>${k}</b> dropped out (red name or note "Bỏ học"): ${list}. Their seats stay in order but are left empty.`,
   'load.noHeader': ' No header row found; columns were guessed.',
   'load.filled': (list) => ` Filled in ${list} in section 2 (highlighted); please check them.`,
   'load.reading': 'Reading file…',
@@ -445,6 +451,7 @@ const en = {
   'chart.sign2': 'PROCTOR 2',
   'chart.signNote': '(Signature and full name)',
   'chart.empty': 'Empty',
+  'chart.dropout': 'Dropped out',
   'chart.desk': 'Desk',
   'chart.seat': 'Seat',
   'chart.stt': (n) => `No. ${n}`,
@@ -458,6 +465,7 @@ const en = {
   'col.seat': 'Seat',
   'col.row': 'Row',
   'col.col': 'Column',
+  'col.note': 'Note',
   'list.unseated': 'No seat',
   'list.empty': 'No candidates.',
   'list.emptyEdit': ' Click "Add candidate" to type one in.',
@@ -473,6 +481,8 @@ const en = {
   'se.deselect': 'Deselect',
   'se.swapHint': (where) => `${where}. Click another seat to swap.`,
   'se.unseat': 'Remove from seat',
+  'se.drop': 'Mark as dropped out',
+  'se.undrop': 'Unmark dropped out',
   'se.delete': 'Delete candidate',
 
   'pv.teacher': 'Proctor 1',

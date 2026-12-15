@@ -92,6 +92,7 @@ function seatHtml(student, deskIdx, s, cfg, ui) {
   const key = `${deskIdx}-${s}`;
   const cls = ['seat'];
   if (!student) cls.push('empty');
+  else if (student.dropout) cls.push('dropout');
   if (ui.selected === key) cls.push('selected');
   const drag = ui.editing ? ' draggable="true"' : '';
   const tag = ui.editing ? 'button type="button"' : 'div';
@@ -100,6 +101,11 @@ function seatHtml(student, deskIdx, s, cfg, ui) {
     return `<${tag} class="${cls.join(' ')}" data-seat="${key}"${drag}><span class="nm">${t('chart.empty')}</span></${end}>`;
   }
   const lines = [`<span class="sbd">${esc(idText(student))}</span>`];
+  // Học sinh bỏ học: giữ ghế đúng thứ tự SBD nhưng để trống, ghi "Bỏ học" thay cho tên.
+  if (student.dropout) {
+    lines.push(`<span class="nm">${t('chart.dropout')}</span>`);
+    return `<${tag} class="${cls.join(' ')}" data-seat="${key}"${drag}>${lines.join('')}</${end}>`;
+  }
   if (cfg.showName) lines.push(`<span class="nm">${esc(student.name)}</span>`);
   const extra = [];
   if (cfg.showDob && student.dob) extra.push(esc(student.dob));
@@ -126,7 +132,6 @@ export function renderChart(el, layout, cfg, ui) {
     .join('');
 
   el.style.setProperty('--chart-fs', `${cfg.chartFont}px`);
-  el.classList.toggle('no-underline', !cfg.underline);
   el.classList.toggle('editing', Boolean(ui.editing));
   el.innerHTML = `
     <div class="chart-top">
@@ -163,7 +168,11 @@ const fieldLabel = (f) => t(`col.${f}`);
 export function renderList(table, layout, unplaced, editing) {
   const placed = placements(layout);
   const items = [
-    ...placed.map((p) => ({ st: p.student, pos: seatLabel(p.desk, p.s, layout.seatsPerDesk) })),
+    ...placed.map((p) => ({
+      st: p.student,
+      pos: seatLabel(p.desk, p.s, layout.seatsPerDesk) + (p.student.dropout ? ` (${t('chart.dropout')})` : ''),
+      drop: p.student.dropout,
+    })),
     ...unplaced.map((st) => ({ st, pos: t('list.unseated'), over: true })),
   ];
   if (!items.length) {
@@ -176,8 +185,8 @@ export function renderList(table, layout, unplaced, editing) {
       : `<td>${esc(st[f])}</td>`;
   const body = items
     .map(
-      ({ st, pos, over }, i) =>
-        `<tr${over ? ' class="over"' : ''}><td>${i + 1}</td>${FIELDS.map((f) => cell(st, f)).join('')}<td>${esc(pos)}</td>${
+      ({ st, pos, over, drop }, i) =>
+        `<tr${over ? ' class="over"' : drop ? ' class="dropout"' : ''}><td>${i + 1}</td>${FIELDS.map((f) => cell(st, f)).join('')}<td>${esc(pos)}</td>${
           editing ? `<td><button type="button" class="btn tiny danger" data-del="${st.idx}" title="${t('list.deleteTitle')}">${t('list.delete')}</button></td>` : ''
         }</tr>`,
     )
@@ -226,6 +235,7 @@ export function renderSeatEditor(el, layout, ui) {
       (f) => `<label>${fieldLabel(f)}<input class="cell-input" data-uid="${st.idx}" data-field="${f}" value="${esc(st[f])}" /></label>`,
     ).join('')}</div>
     <div class="row-actions">
+      <button type="button" class="btn small" data-act="dropout">${st.dropout ? t('se.undrop') : t('se.drop')}</button>
       <button type="button" class="btn small" data-act="unseat">${t('se.unseat')}</button>
       <button type="button" class="btn small danger" data-act="delete">${t('se.delete')}</button>
       <button type="button" class="btn small" data-act="deselect">${t('se.deselect')}</button>

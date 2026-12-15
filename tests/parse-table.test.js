@@ -15,7 +15,7 @@ test('nhận diện tiêu đề nằm dưới phần tiêu đề văn bản', ()
   const { students, header } = parseTable(rows);
   assert.equal(header, true);
   assert.equal(students.length, 2);
-  assert.deepEqual(students[1], { idx: 1, stt: '2', sbd: '010002', name: 'Trần Thị Bình', dob: '05/07/2009', cls: '', gender: '', note: '' });
+  assert.deepEqual(students[1], { idx: 1, stt: '2', sbd: '010002', name: 'Trần Thị Bình', dob: '05/07/2009', cls: '', gender: '', note: '', dropout: false });
 });
 
 test('ghép cột Họ đệm + Tên', () => {
@@ -63,4 +63,41 @@ test('nhận tiêu đề cột tiếng Anh (file mẫu bản tiếng Anh)', () =
     { stt: students[1].stt, sbd: students[1].sbd, name: students[1].name, dob: students[1].dob, cls: students[1].cls },
     { stt: '2', sbd: '010002', name: 'Tran Thi Binh', dob: '05/07/2009', cls: '10A2' },
   );
+});
+
+test('đánh dấu học sinh bỏ học theo ghi chú', () => {
+  const { students } = parseTable([
+    ['Số TT', 'SBD', 'Họ và tên học sinh', 'Ghi chú'],
+    ['1', '9031', 'Nguyễn Văn An', ''],
+    ['2', '9032', 'Trần Thị Bình', 'Bỏ học'],
+    ['3', '9033', 'Lê Văn Cường', 'BO HOC'],
+  ]);
+  assert.deepEqual(
+    students.map((s) => s.dropout),
+    [false, true, true],
+  );
+});
+
+test('đánh dấu học sinh bỏ học khi ô họ tên tô đỏ', () => {
+  const rows = [
+    ['DANH SÁCH HỌC SINH', '', ''],
+    ['Số TT', 'SBD', 'Họ và tên học sinh'],
+    ['1', '9031', 'Nguyễn Văn An'],
+    ['2', '9032', 'Trần Thị Bình'],
+  ];
+  // Dòng tiêu đề cũng tô đỏ nhưng không phải học sinh; ô SBD đỏ không tính, chỉ ô họ tên.
+  const red = new Set(['0:0', '3:2', '2:1']);
+  const { students } = parseTable(rows, { red });
+  assert.deepEqual(
+    students.map((s) => [s.sbd, s.dropout]),
+    [
+      ['9031', false],
+      ['9032', true],
+    ],
+  );
+});
+
+test('họ tên tách 2 cột: tô đỏ ở cột tên cũng tính', () => {
+  const { students } = parseTable([['TT', 'Họ đệm', 'Tên'], ['1', 'Lê Hoàng', 'Cường']], { red: new Set(['1:2']) });
+  assert.equal(students[0].dropout, true);
 });

@@ -85,11 +85,18 @@ function guessColumns(rows) {
   return map;
 }
 
+/** Ghi chú cho biết học sinh đã bỏ học (không phân biệt hoa thường, có dấu hay không). */
+export function isDropoutNote(note) {
+  return /\bbo hoc\b/.test(normalize(note));
+}
+
 /**
  * @param {Array<Array<any>>} rows bảng dữ liệu
+ * @param {{ red?: Set<string> }} [opts] red: các ô chữ đỏ "hàng:cột" (theo chỉ số trong rows).
+ *   Học sinh có ô họ tên tô đỏ, hoặc ghi chú "bỏ học", được đánh dấu dropout.
  * @returns {{ students: Array, header: boolean, columns: object }}
  */
-export function parseTable(rows) {
+export function parseTable(rows, opts = {}) {
   const clean = (rows || []).map((r) => (Array.isArray(r) ? r.map(cellText) : []));
   const header = findHeader(clean);
   let map;
@@ -117,6 +124,9 @@ export function parseTable(rows) {
   }
 
   const get = (r, f) => (map[f] === undefined ? '' : cellText(r[map[f]]));
+  const red = opts.red;
+  const nameCols = ['name', 'last', 'first'].map((f) => map[f]).filter((c) => c !== undefined);
+  const redName = (i) => Boolean(red && red.size && nameCols.some((c) => red.has(`${i}:${c}`)));
   const students = [];
   for (let i = start; i < clean.length; i++) {
     const r = clean[i];
@@ -129,6 +139,7 @@ export function parseTable(rows) {
     if (!name && !sbd) continue;
     if (header && matchField(name) === 'name') continue;
     if (!name && !/\d/.test(sbd)) continue;
+    const note = get(r, 'note');
     students.push({
       idx: students.length,
       stt: get(r, 'stt'),
@@ -137,7 +148,8 @@ export function parseTable(rows) {
       dob: get(r, 'dob'),
       cls: get(r, 'cls'),
       gender: get(r, 'gender'),
-      note: get(r, 'note'),
+      note,
+      dropout: isDropoutNote(note) || redName(i),
     });
   }
   return { students, header: Boolean(header), headerRow: header ? header.row : -1, columns: map };

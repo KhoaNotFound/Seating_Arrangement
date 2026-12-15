@@ -9,6 +9,7 @@ The interface is in Vietnamese by default. Use the **English** / **Tiếng Việ
 ## Features (demo version)
 
 - **Importing the list:** Excel (.xlsx, .xls), .ods or .csv files, or paste straight from Excel. The app detects the No., Candidate No., Full name (including names split into family/middle name and given name, or merged cells), Date of birth and Class columns, with Vietnamese or English headers. A template file and sample data are included.
+- **Students who dropped out:** a student whose name is in red (.xls files) or whose note says "Bỏ học" keeps their seat in candidate-number order, but the seat is left empty and labelled "Bỏ học" instead of the name. In manual editing mode, the mark can be added or removed per seat. Hidden and empty sheets are not offered for import.
 - **Room layout:** room size in rows × columns of desks, number of desks in use, and seats per desk. A button fits the number of rows to the class size.
 - **8 seat-filling orders:** one after another down columns or across rows (zigzag or same direction), plus 4 spaced-out orders that discourage copying: checkerboard, every other column, every other row, and diagonal.
 - **Multi-seat desks:** the sequential orders fill a desk completely before moving on. The spaced-out orders work seat by seat, so checkerboard and every-other-column give each desk one candidate first, and desk mates never have consecutive candidate numbers. The preview numbers every seat.
@@ -42,6 +43,7 @@ Every push to `main` triggers GitHub Actions ([.github/workflows/deploy.yml](.gi
 | --- | --- |
 | `src/arrange.js` | Sorting and seat-filling algorithm |
 | `src/parse-table.js` | Column detection, turning a table into a candidate list |
+| `src/xls-colors.js` | Reads font colours from .xls files to find names marked in red |
 | `src/meta.js` | Reading exam details from the lines above the table |
 | `src/read-file.js` | Reading Excel/CSV files, generating the template |
 | `src/render.js` | Drawing the chart and the candidate table |

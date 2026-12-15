@@ -275,11 +275,11 @@ textarea { resize: vertical; font-family: var(--sans); }
 }
 .seat + .seat { border-left-width: 0; }
 .seat .sbd { font-weight: 700; font-size: 1.1em; }
-.seat .nm { text-decoration: underline; text-underline-offset: 0.15em; text-wrap: balance; overflow-wrap: anywhere; }
-.no-underline .seat .nm { text-decoration: none; }
+.seat .nm { text-wrap: balance; overflow-wrap: anywhere; }
 .seat .ex { font-size: 0.78em; color: var(--muted); }
 .seat.empty { color: var(--muted); font-style: italic; }
-.seat.empty .nm { text-decoration: none; }
+.seat.dropout { color: var(--muted); }
+.seat.dropout .nm { font-style: italic; }
 .chart.editing .seat { cursor: pointer; }
 .chart.editing .seat:hover { background: var(--accent-soft); }
 .chart.editing .seat.empty { border-style: dashed; }
@@ -389,6 +389,7 @@ table.list { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 table.list th, table.list td { border: 1px solid var(--line); padding: 0.35rem 0.6rem; text-align: left; }
 table.list th { background: var(--surface-2); }
 table.list tr.over td { color: var(--danger); font-weight: 600; }
+table.list tr.dropout td { color: var(--muted); font-style: italic; }
 .muted { color: var(--muted); }
 
 .toast {

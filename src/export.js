@@ -79,7 +79,7 @@ export async function exportPdf(chartEl, cfg) {
  */
 export async function exportDocx(layout, cfg) {
   const d = await import('docx');
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation, BorderStyle, ShadingType, VerticalAlign, UnderlineType, HeightRule, TableLayoutType } = d;
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation, BorderStyle, ShadingType, VerticalAlign, HeightRule, TableLayoutType } = d;
 
   const FONT = 'Times New Roman';
   const S = layout.seatsPerDesk;
@@ -111,7 +111,7 @@ export async function exportDocx(layout, cfg) {
   const para = (runs, align = AlignmentType.CENTER, o = {}) =>
     new Paragraph({ alignment: align, spacing: { before: o.before ?? 0, after: o.after ?? 0 }, children: runs });
   const run = (text, o = {}) =>
-    new TextRun({ text, font: FONT, bold: o.bold, italics: o.italics, size: o.size, color: o.color, underline: o.underline ? { type: UnderlineType.SINGLE } : undefined });
+    new TextRun({ text, font: FONT, bold: o.bold, italics: o.italics, size: o.size, color: o.color });
 
   /** Ô lưới; borders: các cạnh cần vẽ (mặc định không viền). */
   const cell = (span, children, o = {}) => {
@@ -206,10 +206,12 @@ export async function exportDocx(layout, cfg) {
       if (!desk) continue;
       labels.push({ at: deskStart(c), span: S, children: cfg.showDeskNo ? [para([run(`${word} ${desk.no}`, { italics: true, size: 16, color: '555555' })])] : [] });
       desk.seats.forEach((st, s) => {
-        const lines = st
+        const lines = st?.dropout
+          ? [para([run(idText(st), { bold: true, size: fs + 2, color: '6B7280' })]), para([run(t('chart.dropout'), { size: fs, italics: true, color: '6B7280' })])]
+          : st
           ? [
               para([run(idText(st), { bold: true, size: fs + 2 })]),
-              ...(cfg.showName ? [para([run(st.name, { size: fs, underline: cfg.underline })])] : []),
+              ...(cfg.showName ? [para([run(st.name, { size: fs })])] : []),
               ...(cfg.showDob && st.dob ? [para([run(st.dob, { size: fs - 4, italics: true })])] : []),
               ...(cfg.showClass && st.cls ? [para([run(st.cls, { size: fs - 4, italics: true })])] : []),
             ]
@@ -326,7 +328,7 @@ export async function exportXlsx(layout, cfg) {
       label[c * (S + 1)] = `${word} ${desk.no}`;
       desk.seats.forEach((st, s) => {
         sbd[c * (S + 1) + s] = st ? idText(st) : t('chart.empty');
-        name[c * (S + 1) + s] = st ? st.name : '';
+        name[c * (S + 1) + s] = st ? (st.dropout ? t('chart.dropout') : st.name) : '';
       });
     }
     rows.push(label, sbd, name, []);
@@ -335,11 +337,13 @@ export async function exportXlsx(layout, cfg) {
 
   const ws1 = XLSX.utils.aoa_to_sheet(rows);
   ws1['!cols'] = Array.from({ length: width }, (_, i) => ({ wch: (i + 1) % (S + 1) === 0 ? 3 : 22 }));
-  const list = [[...['no', 'sbd', 'name', 'dob', 'cls'].map((k) => t(`col.${k}`)), word, t('col.seat'), t('col.row'), t('col.col')]];
-  placements(layout).forEach(({ student: st, desk, s }, i) => list.push([i + 1, st.sbd, st.name, st.dob, st.cls, desk.no, s + 1, desk.r + 1, desk.c + 1]));
+  const list = [[...['no', 'sbd', 'name', 'dob', 'cls'].map((k) => t(`col.${k}`)), word, t('col.seat'), t('col.row'), t('col.col'), t('col.note')]];
+  placements(layout).forEach(({ student: st, desk, s }, i) =>
+    list.push([i + 1, st.sbd, st.name, st.dob, st.cls, desk.no, s + 1, desk.r + 1, desk.c + 1, st.dropout ? t('chart.dropout') : '']),
+  );
   (layout.overflow || []).forEach((st) => list.push(['–', st.sbd, st.name, st.dob, st.cls, t('list.unseated')]));
   const ws2 = XLSX.utils.aoa_to_sheet(list);
-  ws2['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 28 }, { wch: 12 }, { wch: 8 }, { wch: 8 }, { wch: 6 }, { wch: 6 }, { wch: 6 }];
+  ws2['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 28 }, { wch: 12 }, { wch: 8 }, { wch: 8 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 10 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws1, t('sheet.chart'));
   XLSX.utils.book_append_sheet(wb, ws2, t('sheet.list'));

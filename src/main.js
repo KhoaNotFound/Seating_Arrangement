@@ -31,7 +31,6 @@ const DEFAULTS = {
   showDob: false,
   showClass: false,
   showDeskNo: true,
-  underline: true,
   chartFont: 17,
   uiFont: 18,
   theme: 'light',
@@ -167,7 +166,7 @@ function getSeat(key) {
   return { desk: state.layout.desks[d], s };
 }
 function newStudent() {
-  const st = { idx: state.nextId++, stt: '', sbd: '', name: '', dob: '', cls: '', gender: '', note: '' };
+  const st = { idx: state.nextId++, stt: '', sbd: '', name: '', dob: '', cls: '', gender: '', note: '', dropout: false };
   state.students.push(st);
   return st;
 }
@@ -190,7 +189,9 @@ function render() {
 
   const capacity = layout.desks.length * layout.seatsPerDesk;
   const placedCount = students.length - rest.length;
-  $('#capacityInfo').textContent = t('msg.capacity', capacity, layout.desks.length, layout.seatsPerDesk, students.length);
+  const dropouts = students.filter((s) => s.dropout).length;
+  $('#capacityInfo').textContent =
+    t('msg.capacity', capacity, layout.desks.length, layout.seatsPerDesk, students.length) + (dropouts ? t('msg.dropouts', dropouts) : '');
   $('#summary').textContent = students.length
     ? t('msg.summary', placedCount, students.length, layout.rows, layout.cols, sortLabel(layout.sortKey)) + (state.dirty ? t('msg.summaryDirty') : '')
     : '';
@@ -369,8 +370,8 @@ function applyMeta(meta) {
 }
 
 /** sourceLabel: hàm trả về tên nguồn (file, trang tính…) theo ngôn ngữ hiện tại. */
-function useRows(rows, sourceLabel) {
-  const { students, header, headerRow } = parseTable(rows);
+function useRows(rows, sourceLabel, red) {
+  const { students, header, headerRow } = parseTable(rows, { red });
   if (!students.length) {
     toast(t('load.none'), true);
     setStatus(() => t('load.failed'));
@@ -382,9 +383,11 @@ function useRows(rows, sourceLabel) {
   const withSbd = students.filter((s) => s.sbd).length;
   const n = students.length;
   const filled = applyMeta(extractMeta(rows, headerRow));
+  const dropouts = students.filter((s) => s.dropout);
   setStatus(
     () =>
       t('load.done', n, esc(sourceLabel()), withSbd ? t('load.withSbd', withSbd, n) : t('load.noSbd')) +
+      (dropouts.length ? t('load.dropouts', dropouts.length, esc(dropouts.map((s) => s.sbd || s.name).join(', '))) : '') +
       (header ? '' : t('load.noHeader')) +
       (filled.length ? t('load.filled', filled.map((k) => t(`meta.${k}`)).join(', ')) : ''),
   );
@@ -397,13 +400,16 @@ async function handleFile(file) {
   setStatus(() => t('load.reading'));
   try {
     const { readFile } = await import('./read-file.js');
-    state.sheets = await readFile(file);
+    const all = await readFile(file);
+    // Bỏ trang tính ẩn (ví dụ trang macro lạ) và trang trống.
+    const usable = all.filter((s) => !s.hidden && s.rows.some((r) => r.some(Boolean)));
+    state.sheets = usable.length ? usable : all;
     const select = $('#sheetSelect');
     select.innerHTML = state.sheets.map((s, i) => `<option value="${i}">${s.name.replace(/</g, '&lt;')}</option>`).join('');
     $('#sheetField').hidden = state.sheets.length < 2;
     const idx = Math.max(0, state.sheets.findIndex((s) => parseTable(s.rows).students.length));
     select.value = String(idx);
-    useRows(state.sheets[idx].rows, () => t('src.file', file.name));
+    useRows(state.sheets[idx].rows, () => t('src.file', file.name), state.sheets[idx].red);
   } catch (err) {
     console.error(err);
     toast(t('load.badFile'), true);
@@ -526,6 +532,10 @@ function bindEditing() {
       state.dirty = true;
       state.selected = null;
     }
+    if (act === 'dropout') {
+      const st = desk.seats[s];
+      if (st) st.dropout = !st.dropout;
+    }
     if (act === 'delete') {
       const st = desk.seats[s];
       if (st && window.confirm(t('confirm.delete', st.name || st.sbd || t('noName')))) {
@@ -615,7 +625,7 @@ function bindSettings() {
 
   $('#sheetSelect').addEventListener('change', (e) => {
     const s = state.sheets[Number(e.target.value)];
-    if (s) useRows(s.rows, () => t('src.sheet', s.name));
+    if (s) useRows(s.rows, () => t('src.sheet', s.name), s.red);
   });
   $('#btnTemplate').addEventListener('click', async () => (await import('./read-file.js')).downloadTemplate());
   $('#btnSample').addEventListener('click', () => useRows(SAMPLE_ROWS, () => t('src.sample')));

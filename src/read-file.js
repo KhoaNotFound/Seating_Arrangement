@@ -1,6 +1,7 @@
 // Đọc file danh sách (xlsx, xls, ods, csv, txt) thành bảng 2 chiều. Mọi xử lý diễn ra trong trình duyệt.
 import * as XLSX from 'xlsx';
 import { t } from './i18n.js';
+import { redCellsFromBiff } from './xls-colors.js';
 
 function formatDate({ d, m, y }) {
   return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
@@ -33,18 +34,53 @@ function sheetToRows(ws) {
   return rows;
 }
 
-/** Trả về danh sách sheet: [{ name, rows }] */
+/** Các ô chữ đỏ của file .xls: Map<tên trang tính, Set<"hàng:cột">>. Định dạng khác hoặc lỗi: Map rỗng. */
+function redCellsOf(buf) {
+  try {
+    const cfb = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' });
+    const entry = XLSX.CFB.find(cfb, 'Workbook');
+    return entry ? redCellsFromBiff(new Uint8Array(entry.content)) : new Map();
+  } catch {
+    return new Map();
+  }
+}
+
+/** Đổi toạ độ ô đỏ về toạ độ trong bảng `rows` (bảng bắt đầu từ góc trên-trái của vùng dữ liệu). */
+function shiftCells(cells, ws) {
+  const out = new Set();
+  if (!cells || !ws || !ws['!ref']) return out;
+  const { s } = XLSX.utils.decode_range(ws['!ref']);
+  for (const key of cells) {
+    const [r, c] = key.split(':').map(Number);
+    out.add(`${r - s.r}:${c - s.c}`);
+  }
+  return out;
+}
+
+/**
+ * Trả về danh sách trang tính: [{ name, rows, red, hidden }]
+ * red: Set<"hàng:cột"> các ô chữ đỏ (theo chỉ số trong rows), chỉ có với file .xls.
+ * hidden: trang tính bị ẩn trong file.
+ */
 export async function readFile(file) {
   const isText = /\.(csv|txt|tsv)$/i.test(file.name);
   let wb;
+  let red = new Map();
   if (isText) {
     const text = await file.text();
     wb = XLSX.read(text.replace(/^﻿/, ''), { type: 'string', raw: true });
   } else {
     const buf = await file.arrayBuffer();
     wb = XLSX.read(buf, { type: 'array', cellNF: true }); // cellNF: giữ định dạng ô để nhận ra ô ngày tháng
+    if (/\.xls$/i.test(file.name)) red = redCellsOf(buf);
   }
-  return wb.SheetNames.map((name) => ({ name, rows: sheetToRows(wb.Sheets[name]) }));
+  const meta = wb.Workbook?.Sheets || [];
+  return wb.SheetNames.map((name, i) => ({
+    name,
+    rows: sheetToRows(wb.Sheets[name]),
+    red: shiftCells(red.get(name), wb.Sheets[name]),
+    hidden: Boolean(meta[i]?.Hidden),
+  }));
 }
 
 /** File mẫu để giáo viên điền danh sách. */
