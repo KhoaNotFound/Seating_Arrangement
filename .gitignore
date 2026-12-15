@@ -8,3 +8,4 @@ dist/
 
 # Danh sách học sinh thật dùng để thử, không đưa lên repo công khai
 /data_sample/
+/testingData/

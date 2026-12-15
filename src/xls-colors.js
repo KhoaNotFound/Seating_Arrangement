@@ -1,6 +1,6 @@
-// Đọc màu chữ của các ô trong file Excel 97-2003 (.xls, BIFF8).
-// Thư viện xlsx bản cộng đồng không trả về màu chữ, nên đọc thẳng các bản ghi FONT, XF, PALETTE
-// và các ô có dữ liệu. Chỉ dùng để nhận ra học sinh bị tô đỏ (bỏ học) trong danh sách.
+// Đọc màu chữ của các ô trong file Excel: .xls (BIFF8) và .xlsx (Office Open XML).
+// Thư viện xlsx bản cộng đồng không trả về màu chữ, nên đọc thẳng dữ liệu gốc của file.
+// Chỉ dùng để nhận ra học sinh bị tô đỏ (bỏ học) trong danh sách.
 
 // Bảng màu mặc định của Excel cho chỉ số 8..63 (có thể bị bản ghi PALETTE thay).
 const DEFAULT_PALETTE = [
@@ -103,4 +103,77 @@ export function redCellsFromBiff(workbookStream) {
     if (icv < 64) return palette[icv - 8];
     return null; // màu tự động / màu hệ thống
   }
+}
+
+const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+function xmlText(s) {
+  return String(s).replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+    if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
+    return XML_ENTITIES[e] ?? m;
+  });
+}
+/** Giá trị thuộc tính `name` trong thẻ mở `tag` (bỏ qua tiền tố namespace, ví dụ r:id). */
+function attr(tag, name) {
+  const m = new RegExp(`\\s(?:[\\w-]+:)?${name}="([^"]*)"`).exec(tag);
+  return m ? xmlText(m[1]) : undefined;
+}
+function colIndex(letters) {
+  let n = 0;
+  for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+/** Ghép đường dẫn đích của quan hệ (tương đối với thư mục xl/ hoặc tuyệt đối) thành đường dẫn trong gói. */
+function resolveTarget(target) {
+  if (target.startsWith('/')) return target.slice(1);
+  const parts = ['xl'];
+  for (const p of target.split('/')) {
+    if (p === '..') parts.pop();
+    else if (p && p !== '.') parts.push(p);
+  }
+  return parts.join('/');
+}
+
+/**
+ * readText(path): nội dung văn bản của một tệp trong gói .xlsx (ví dụ "xl/styles.xml"), '' nếu không có.
+ * Trả về Map<tên trang tính, Set<"hàng:cột">> gồm các ô có chữ đỏ (chỉ số tính từ 0).
+ * Màu theo chủ đề (theme) không được xét.
+ */
+export function redCellsFromXlsx(readText) {
+  const result = new Map();
+  const styles = readText('xl/styles.xml');
+  const fontsXml = /<fonts\b[^>]*>([\s\S]*?)<\/fonts>/.exec(styles)?.[1] || '';
+  const fontRed = (fontsXml.match(/<font\b[^>]*\/>|<font\b[^>]*>[\s\S]*?<\/font>/g) || []).map((f) => {
+    const color = /<color\b[^>]*>/.exec(f)?.[0];
+    if (!color) return false;
+    const rgb = attr(color, 'rgb');
+    if (rgb) return isRed(parseInt(rgb.slice(-6), 16));
+    const indexed = attr(color, 'indexed');
+    if (indexed !== undefined) {
+      const i = Number(indexed);
+      return isRed(i < 8 ? EGA[i] : i < 64 ? DEFAULT_PALETTE[i - 8] : null);
+    }
+    return false;
+  });
+  if (!fontRed.some(Boolean)) return result;
+  const xfsXml = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] || '';
+  const xfRed = (xfsXml.match(/<xf\b[^>]*>/g) || []).map((xf) => Boolean(fontRed[Number(attr(xf, 'fontId') ?? 0)]));
+
+  const rels = new Map();
+  for (const rel of readText('xl/_rels/workbook.xml.rels').match(/<Relationship\b[^>]*>/g) || []) {
+    rels.set(attr(rel, 'Id'), resolveTarget(attr(rel, 'Target') || ''));
+  }
+  for (const sheet of readText('xl/workbook.xml').match(/<sheet\b[^>]*>/g) || []) {
+    const name = attr(sheet, 'name');
+    const path = rels.get(attr(sheet, 'id'));
+    if (!name || !path) continue;
+    const cells = new Set();
+    for (const c of readText(path).match(/<c\b[^>]*>/g) || []) {
+      const s = attr(c, 's');
+      const ref = /^([A-Z]+)(\d+)$/.exec(attr(c, 'r') || '');
+      if (s === undefined || !ref || !xfRed[Number(s)]) continue;
+      cells.add(`${Number(ref[2]) - 1}:${colIndex(ref[1])}`);
+    }
+    if (cells.size) result.set(name, cells);
+  }
+  return result;
 }

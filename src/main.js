@@ -410,7 +410,10 @@ async function handleFile(file) {
     const select = $('#sheetSelect');
     select.innerHTML = state.sheets.map((s, i) => `<option value="${i}">${s.name.replace(/</g, '&lt;')}</option>`).join('');
     $('#sheetField').hidden = state.sheets.length < 2;
-    const idx = Math.max(0, state.sheets.findIndex((s) => parseTable(s.rows).students.length));
+    // Mở sẵn trang phòng thi đầu tiên có học sinh; trang "DS…" (danh sách cả khối) chỉ mở khi không có trang nào khác.
+    const hasStudents = state.sheets.map((s) => parseTable(s.rows).students.length > 0);
+    const room = state.sheets.findIndex((s, i) => hasStudents[i] && !/^DS\d*$/i.test(s.name.trim()));
+    const idx = Math.max(0, room >= 0 ? room : hasStudents.indexOf(true));
     select.value = String(idx);
     useRows(state.sheets[idx].rows, () => t('src.file', file.name), state.sheets[idx].red);
   } catch (err) {

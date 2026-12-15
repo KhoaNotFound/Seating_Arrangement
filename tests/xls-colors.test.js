@@ -53,3 +53,18 @@ test('màu nào được coi là đỏ', () => {
   assert.equal(isRed(0xff99cc), false); // hồng nhạt
   assert.equal(isRed(null), false);
 });
+
+test('xlsx: nhận ra ô chữ đỏ qua styles.xml và đúng trang tính', async () => {
+  const { redCellsFromXlsx } = await import('../src/xls-colors.js');
+  const files = {
+    'xl/styles.xml': `<styleSheet><fonts count="3"><font><sz val="11"/></font><font><b/><color rgb="FFFF0000"/></font><font><color indexed="10"/></font></fonts>
+      <cellXfs count="4"><xf fontId="0"/><xf fontId="1" applyFont="1"/><xf fontId="0"><alignment/></xf><xf fontId="2"/></cellXfs></styleSheet>`,
+    'xl/workbook.xml': `<workbook><sheets><sheet name="DS6" sheetId="1" r:id="rId3"/><sheet name="6A1 &amp; B" sheetId="2" r:id="rId4"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships><Relationship Id="rId3" Target="worksheets/sheet1.xml"/><Relationship Id="rId4" Target="/xl/worksheets/sheet2.xml"/></Relationships>`,
+    'xl/worksheets/sheet1.xml': `<worksheet><sheetData><row r="1"><c r="A1" s="2" t="s"><v>0</v></c></row></sheetData></worksheet>`,
+    'xl/worksheets/sheet2.xml': `<worksheet><cols><col min="1" max="3"/></cols><sheetData><row r="28"><c r="D28" t="s" s="1"><v>1</v></c><c r="E28" s="2"/><c r="AA28" s="3"/></row></sheetData></worksheet>`,
+  };
+  const red = redCellsFromXlsx((p) => files[p] || '');
+  assert.equal(red.has('DS6'), false);
+  assert.deepEqual([...red.get('6A1 & B')], ['27:3', '27:26']);
+});

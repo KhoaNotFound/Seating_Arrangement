@@ -1,44 +1,62 @@
 // Đọc file danh sách (xlsx, xls, ods, csv, txt) thành bảng 2 chiều. Mọi xử lý diễn ra trong trình duyệt.
 import * as XLSX from 'xlsx';
 import { t } from './i18n.js';
-import { redCellsFromBiff } from './xls-colors.js';
+import { redCellsFromBiff, redCellsFromXlsx } from './xls-colors.js';
 
 function formatDate({ d, m, y }) {
   return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
 }
 
+function cellValue(cell) {
+  if (cell.t === 'n' && cell.z && XLSX.SSF.is_date(cell.z)) {
+    const p = XLSX.SSF.parse_date_code(cell.v);
+    return p ? formatDate(p) : String(cell.w ?? cell.v);
+  }
+  // Giữ số 0 đầu của SBD nếu ô có định dạng hiển thị (ví dụ 000123).
+  if (cell.t === 'n') return cell.w && /^\d+$/.test(cell.w) ? cell.w : String(cell.v);
+  return String(cell.w ?? cell.v ?? '');
+}
+
+/**
+ * Bảng 2 chiều bắt đầu từ góc trên-trái của vùng dữ liệu khai báo (!ref).
+ * Chỉ đi tới ô cuối cùng thật sự có nội dung: nhiều file khai vùng tới cả triệu dòng
+ * (ví dụ A1:IW1048576 khi định dạng cả cột), duyệt hết vùng đó sẽ treo trình duyệt.
+ */
 function sheetToRows(ws) {
   if (!ws || !ws['!ref']) return [];
-  const range = XLSX.utils.decode_range(ws['!ref']);
-  const rows = [];
-  for (let r = range.s.r; r <= range.e.r; r++) {
-    const row = [];
-    for (let c = range.s.c; c <= range.e.c; c++) {
-      const cell = ws[XLSX.utils.encode_cell({ r, c })];
-      if (!cell) {
-        row.push('');
-        continue;
-      }
-      if (cell.t === 'n' && cell.z && XLSX.SSF.is_date(cell.z)) {
-        const p = XLSX.SSF.parse_date_code(cell.v);
-        row.push(p ? formatDate(p) : String(cell.w ?? cell.v));
-      } else if (cell.t === 'n') {
-        // Giữ số 0 đầu của SBD nếu ô có định dạng hiển thị (ví dụ 000123).
-        row.push(cell.w && /^\d+$/.test(cell.w) ? cell.w : String(cell.v));
-      } else {
-        row.push(String(cell.w ?? cell.v ?? ''));
-      }
-    }
-    rows.push(row);
+  const { s } = XLSX.utils.decode_range(ws['!ref']);
+  const cells = [];
+  let maxR = -1;
+  let maxC = -1;
+  for (const addr of Object.keys(ws)) {
+    if (addr[0] === '!') continue;
+    const cell = ws[addr];
+    const v = cell ? cellValue(cell) : '';
+    if (!v.trim()) continue;
+    const { r, c } = XLSX.utils.decode_cell(addr);
+    if (r < s.r || c < s.c) continue;
+    cells.push([r - s.r, c - s.c, v]);
+    if (r > maxR) maxR = r;
+    if (c > maxC) maxC = c;
   }
+  if (maxR < 0) return [];
+  const rows = Array.from({ length: maxR - s.r + 1 }, () => new Array(maxC - s.c + 1).fill(''));
+  for (const [r, c, v] of cells) rows[r][c] = v;
   return rows;
 }
 
-/** Các ô chữ đỏ của file .xls: Map<tên trang tính, Set<"hàng:cột">>. Định dạng khác hoặc lỗi: Map rỗng. */
-function redCellsOf(buf) {
+/** Các ô chữ đỏ của file .xls hoặc .xlsx: Map<tên trang tính, Set<"hàng:cột">>. Định dạng khác hoặc lỗi: Map rỗng. */
+function redCellsOf(buf, xlsx) {
   try {
-    const cfb = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' });
-    const entry = XLSX.CFB.find(cfb, 'Workbook');
+    const container = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' });
+    if (xlsx) {
+      const decoder = new TextDecoder();
+      return redCellsFromXlsx((path) => {
+        const entry = XLSX.CFB.find(container, `/${path}`);
+        return entry ? decoder.decode(entry.content) : '';
+      });
+    }
+    const entry = XLSX.CFB.find(container, 'Workbook');
     return entry ? redCellsFromBiff(new Uint8Array(entry.content)) : new Map();
   } catch {
     return new Map();
@@ -59,7 +77,7 @@ function shiftCells(cells, ws) {
 
 /**
  * Trả về danh sách trang tính: [{ name, rows, red, hidden }]
- * red: Set<"hàng:cột"> các ô chữ đỏ (theo chỉ số trong rows), chỉ có với file .xls.
+ * red: Set<"hàng:cột"> các ô chữ đỏ (theo chỉ số trong rows), chỉ có với file .xls và .xlsx.
  * hidden: trang tính bị ẩn trong file.
  */
 export async function readFile(file) {
@@ -72,7 +90,8 @@ export async function readFile(file) {
   } else {
     const buf = await file.arrayBuffer();
     wb = XLSX.read(buf, { type: 'array', cellNF: true }); // cellNF: giữ định dạng ô để nhận ra ô ngày tháng
-    if (/\.xls$/i.test(file.name)) red = redCellsOf(buf);
+    if (/\.xls$/i.test(file.name)) red = redCellsOf(buf, false);
+    else if (/\.xls[xm]$/i.test(file.name)) red = redCellsOf(buf, true);
   }
   const meta = wb.Workbook?.Sheets || [];
   return wb.SheetNames.map((name, i) => ({

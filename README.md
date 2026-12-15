@@ -9,7 +9,7 @@ The interface is in Vietnamese by default. Use the **English** / **Tiếng Việ
 ## Features (demo version)
 
 - **Importing the list:** Excel (.xlsx, .xls), .ods or .csv files, or paste straight from Excel. The app detects the No., Candidate No., Full name (including names split into family/middle name and given name, or merged cells), Date of birth and Class columns, with Vietnamese or English headers. A template file and sample data are included.
-- **Students who dropped out:** a student whose name is in red (.xls files) or whose note says "Bỏ học" keeps their seat in candidate-number order, but the seat is left empty and labelled "Bỏ học" instead of the name. In manual editing mode, the mark can be added or removed per seat. Hidden and empty sheets are not offered for import.
+- **Students who dropped out:** a student whose name is in red (.xls and .xlsx files) or whose note says "Bỏ học" keeps their seat in candidate-number order, but the seat is left empty and labelled "Bỏ học" instead of the name. In manual editing mode, the mark can be added or removed per seat. Hidden and empty sheets are not offered for import, and a room sheet is opened first rather than a whole-grade "DS…" sheet.
 - **Room layout:** room size in rows × columns of desks, number of desks in use, and seats per desk (default 7 rows × 3 columns × 2 seats). A button fits the number of rows to the class size.
 - **8 seat-filling orders:** one after another down columns or across rows (zigzag or same direction), plus 4 spaced-out orders that discourage copying: checkerboard, every other column, every other row, and diagonal.
 - **Even columns:** with the column orders, candidates are spread evenly across the columns (on by default). Each column is still filled top to bottom (zigzag columns bottom to top), and the empty seats end up in the back rows of every column instead of leaving one column half empty. Example: 33 candidates in 7 rows × 3 columns × 2 seats sit 11 per column, not 14, 14 and 5.
@@ -44,7 +44,7 @@ Every push to `main` triggers GitHub Actions ([.github/workflows/deploy.yml](.gi
 | --- | --- |
 | `src/arrange.js` | Sorting and seat-filling algorithm |
 | `src/parse-table.js` | Column detection, turning a table into a candidate list |
-| `src/xls-colors.js` | Reads font colours from .xls files to find names marked in red |
+| `src/xls-colors.js` | Reads font colours from .xls and .xlsx files to find names marked in red |
 | `src/meta.js` | Reading exam details from the lines above the table |
 | `src/read-file.js` | Reading Excel/CSV files, generating the template |
 | `src/render.js` | Drawing the chart and the candidate table |
