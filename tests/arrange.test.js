@@ -117,3 +117,75 @@ test('bàn 2 chỗ, kiểu lần lượt: ngồi kín bàn rồi mới sang bàn
   const res = arrange(s, { rows: 2, cols: 2, seatsPerDesk: 2, fillOrder: 'col-snake', startCorner: 'front-left' });
   assert.deepEqual(res.desks[0].seats.map((x) => x.sbd), ['1', '2']);
 });
+
+// ---- Chia đều thí sinh cho các dãy (kiểu dãy dọc) ----
+const people = (n) => Array.from({ length: n }, (_, i) => ({ idx: i, sbd: String(9001 + i), name: `HS ${i + 1}` }));
+const perCol = (layout) => {
+  const count = new Array(layout.cols).fill(0);
+  layout.desks.forEach((d) => d.seats.forEach((st) => st && count[d.c]++));
+  return count;
+};
+const room = { rows: 7, cols: 3, seatsPerDesk: 2, sortKey: 'sbd', startCorner: 'front-left' };
+
+test('dãy dọc: chia đều sĩ số cho 3 dãy, dãy đầu nhận phần dư', () => {
+  assert.deepEqual(perCol(arrange(people(33), { ...room, fillOrder: 'col' })), [11, 11, 11]);
+  assert.deepEqual(perCol(arrange(people(34), { ...room, fillOrder: 'col' })), [12, 11, 11]);
+  assert.deepEqual(perCol(arrange(people(35), { ...room, fillOrder: 'col-snake' })), [12, 12, 11]);
+});
+
+test('tắt chia đều: điền kín dãy trước như cũ', () => {
+  assert.deepEqual(perCol(arrange(people(33), { ...room, fillOrder: 'col', balanceCols: false })), [14, 14, 5]);
+});
+
+test('dãy dọc ziczac: dãy đi lên bắt đầu từ hàng cuối có người, các hàng cuối phòng để trống', () => {
+  const layout = arrange(people(33), { ...room, fillOrder: 'col-snake' });
+  // 11 chỗ mỗi dãy = 6 bàn: hàng 1–6 có người, hàng 7 trống ở cả 3 dãy.
+  const lastRow = layout.desks.filter((d) => d.r === 6);
+  assert.ok(lastRow.every((d) => d.seats.every((st) => st === null)));
+  const col2 = layout.desks.filter((d) => d.c === 1 && d.seats.some(Boolean));
+  const sbdAt = (r) => col2.find((d) => d.r === r).seats.filter(Boolean).map((s) => s.sbd);
+  // Dãy 2 tiếp nối dãy 1 (9001–9011) từ hàng 6 đi lên hàng 1.
+  assert.deepEqual(sbdAt(5), ['9012']);
+  assert.deepEqual(sbdAt(0), ['9021', '9022']);
+});
+
+test('dãy dọc cùng chiều: mỗi dãy điền từ trên xuống, SBD liên tục giữa các dãy', () => {
+  const layout = arrange(people(33), { ...room, fillOrder: 'col' });
+  const col = (c) =>
+    layout.desks
+      .filter((d) => d.c === c)
+      .sort((a, b) => a.r - b.r)
+      .flatMap((d) => d.seats.filter(Boolean).map((s) => s.sbd));
+  assert.equal(col(0)[0], '9001');
+  assert.equal(col(1)[0], '9012');
+  assert.equal(col(2)[0], '9023');
+  assert.equal(col(2).at(-1), '9033');
+});
+
+test('bắt đầu từ cuối phòng: thí sinh dồn về phía cuối, hàng đầu trống', () => {
+  const layout = arrange(people(33), { ...room, fillOrder: 'col', startCorner: 'back-left' });
+  assert.ok(layout.desks.filter((d) => d.r === 0).every((d) => d.seats.every((st) => st === null)));
+  assert.deepEqual(perCol(layout), [11, 11, 11]);
+});
+
+test('dãy có ít bàn hơn: dãy đó nhận tối đa sức chứa, phần còn lại chia cho các dãy khác', () => {
+  // 18 bàn: dãy 3 chỉ có 4 bàn (8 chỗ).
+  const layout = arrange(people(33), { ...room, fillOrder: 'col', deskCount: 18 });
+  assert.deepEqual(perCol(layout), [13, 12, 8]);
+  assert.equal(layout.overflow.length, 0);
+});
+
+test('phòng đủ hoặc thiếu chỗ: không đổi so với điền kín', () => {
+  const full = arrange(people(42), { ...room, fillOrder: 'col-snake' });
+  const plain = arrange(people(42), { ...room, fillOrder: 'col-snake', balanceCols: false });
+  assert.deepEqual(full.desks.map((d) => d.seats.map((s) => s?.sbd)), plain.desks.map((d) => d.seats.map((s) => s?.sbd)));
+  assert.equal(arrange(people(45), { ...room, fillOrder: 'col' }).overflow.length, 3);
+});
+
+test('kiểu hàng ngang và giãn cách không bị ảnh hưởng', () => {
+  for (const fillOrder of ['row', 'row-snake', 'checker', 'skip-col', 'skip-row', 'diagonal']) {
+    const a = arrange(people(20), { ...room, fillOrder });
+    const b = arrange(people(20), { ...room, fillOrder, balanceCols: false });
+    assert.deepEqual(a.desks.map((d) => d.seats.map((s) => s?.sbd)), b.desks.map((d) => d.seats.map((s) => s?.sbd)), fillOrder);
+  }
+});

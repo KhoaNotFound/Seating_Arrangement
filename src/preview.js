@@ -1,7 +1,7 @@
 // Hình minh hoạ thứ tự điền chỗ: ô tô màu chuyển dần từ xanh (xếp trước) sang cam (xếp sau),
 // mũi tên nối các chỗ theo đúng thứ tự xếp. Dùng chung hàm seatSequence với thuật toán xếp thật,
 // nên hình luôn khớp với sơ đồ sẽ ra.
-import { seatSequence, clampInt } from './arrange.js';
+import { seatSequence, usedSeats, clampInt, BALANCE_ORDERS } from './arrange.js';
 import { t } from './i18n.js';
 
 let uid = 0;
@@ -13,14 +13,17 @@ function hue(x) {
 /**
  * Vẽ lưới bàn dạng SVG, đánh số theo từng chỗ ngồi (thứ tự thí sinh).
  * mini: hình thu nhỏ cho ô chọn (bàn 1 chỗ, không đánh số, có vạch "bảng" phía trên).
+ * count: sĩ số; khi có, chỉ đánh số các chỗ sẽ có người (đã chia đều cho các dãy nếu balanceCols).
  */
-export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsPerDesk = 1, mini = false }) {
+export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsPerDesk = 1, mini = false, count, balanceCols = true }) {
   rows = clampInt(rows, 1, 30);
   cols = clampInt(cols, 1, 20);
   const total = rows * cols;
   const n = clampInt(deskCount ?? total, 0, total);
   const spd = mini ? 1 : clampInt(seatsPerDesk, 1, 4);
-  const { desks, seats } = seatSequence({ rows, cols, deskCount: n, seatsPerDesk: spd, fillOrder, startCorner });
+  const seq = seatSequence({ rows, cols, deskCount: n, seatsPerDesk: spd, fillOrder, startCorner });
+  const { desks } = seq;
+  const seats = count > 0 ? usedSeats(seq.seats, count, { rows, fillOrder, startCorner, balanceCols }) : seq.seats;
 
   const seatW = mini ? 18 : spd === 1 ? 30 : 26;
   const w = seatW * spd + (spd > 1 ? 4 : 0);
@@ -56,7 +59,7 @@ export function orderSvg({ rows, cols, deskCount, fillOrder, startCorner, seatsP
       const x = dx(c);
       const y = cy(r) - h / 2;
       const k = deskAt.get(`${r}-${c}`);
-      if (k === undefined) {
+      if (k === undefined || !firstSeat.has(k)) {
         parts.push(`<rect class="pv-empty" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`);
         continue;
       }
@@ -111,8 +114,11 @@ function slotHtml(items) {
   return items.map(([cls, text]) => `<span class="${cls}">${text}</span>`).join('');
 }
 
-/** Khung xem trước: lưới thật của phòng + vị trí cửa vào, bàn giám thị 1. */
-export function renderOrderPreview(el, cfg) {
+/**
+ * Khung xem trước: lưới thật của phòng + vị trí cửa vào, bàn giám thị 1.
+ * count: sĩ số hiện tại; khi đang chia đều cho các dãy thì hình đánh số theo đúng sĩ số đó.
+ */
+export function renderOrderPreview(el, cfg, count = 0) {
   const slots = { 'front-left': [], 'front-center': [], 'front-right': [], 'back-left': [], 'back-center': [], 'back-right': [] };
   slots[cfg.teacherPos]?.push(['pv-teacher', t('pv.teacher')]);
   slots[cfg.doorPos]?.push(['pv-door', t('pv.door')]);
@@ -125,6 +131,7 @@ export function renderOrderPreview(el, cfg) {
   const used = Math.min(clampInt(cfg.deskCount, 0, 600), rows * cols);
   const spd = clampInt(cfg.seatsPerDesk, 1, 4);
   const { seats } = seatSequence({ rows, cols, deskCount: used, seatsPerDesk: spd, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
+  const balanced = count > 0 && count < seats.length && cfg.balanceCols !== false && BALANCE_ORDERS.includes(cfg.fillOrder);
   const firstWave = seats.filter((st) => st.phase !== 2).length;
   const waveNote =
     firstWave < seats.length
@@ -137,12 +144,12 @@ export function renderOrderPreview(el, cfg) {
   el.innerHTML = `
     <div class="pv-room">
       ${strip('front')}
-      ${orderSvg({ ...cfg, rows, cols, deskCount: used, seatsPerDesk: spd })}
+      ${orderSvg({ ...cfg, rows, cols, deskCount: used, seatsPerDesk: spd, count: balanced ? count : 0 })}
       ${strip('back')}
     </div>
     <div class="pv-legend"><span class="pv-grad" aria-hidden="true"></span><span>${t('pv.first')}</span><span class="pv-sep">→</span><span>${t('pv.last')}</span></div>
     <p class="hint">${what} ${t('pv.explain')}${waveNote}
-    ${t('pv.dashed')}${used < rows * cols ? t('pv.unused') : ''}</p>`;
+    ${t('pv.dashed')}${used < rows * cols ? t('pv.unused') : ''}${balanced ? t('pv.balanced', count) : ''}</p>`;
 }
 
 /** Vẽ hình thu nhỏ trong các ô chọn "Thứ tự điền chỗ" và "Bắt đầu từ". */

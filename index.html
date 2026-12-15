@@ -109,6 +109,10 @@
               <label class="tile"><input type="radio" name="fillOrder" value="row-snake" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row-snake"></span><span class="tile-text" data-i18n="fill.row-snake">Hàng ngang, ziczac</span></label>
               <label class="tile"><input type="radio" name="fillOrder" value="row" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="row"></span><span class="tile-text" data-i18n="fill.row">Hàng ngang, cùng chiều</span></label>
             </div>
+            <div class="checks balance" id="balanceField">
+              <label><input type="checkbox" data-setting="balanceCols" /> <span data-i18n="s4.balance">Chia đều thí sinh cho các dãy</span></label>
+              <p class="hint" data-i18n="s4.balanceHint">Mỗi dãy nhận số thí sinh gần bằng nhau, vẫn điền từ trên xuống (dãy ziczac từ dưới lên); chỗ trống dồn về các hàng cuối của mọi dãy thay vì để trống cả một dãy.</p>
+            </div>
             <div data-i18n="s4.spaced" class="tile-group">Giãn cách (hạn chế nhìn bài)</div>
             <div class="tile-grid">
               <label class="tile"><input type="radio" name="fillOrder" value="checker" data-setting="fillOrder" /><span class="tile-fig" data-fig-fill="checker"></span><span class="tile-text" data-i18n="fill.checker">Ô cờ (xen kẽ)</span></label>

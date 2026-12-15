@@ -1,5 +1,5 @@
 import './style.css';
-import { arrange, suggestLayout, clampInt, resolveSortKey, sortStudents } from './arrange.js';
+import { arrange, suggestLayout, clampInt, resolveSortKey, sortStudents, BALANCE_ORDERS } from './arrange.js';
 import { parseTable, textToRows } from './parse-table.js';
 import { extractMeta } from './meta.js';
 import { renderChart, renderList, renderUnplaced, renderSeatEditor, sortLabel, esc } from './render.js';
@@ -17,12 +17,13 @@ const DEFAULTS = {
   roomName: '',
   examDate: '',
   session: '',
-  rows: 6,
-  cols: 6,
-  deskCount: 36,
-  seatsPerDesk: 1,
+  rows: 7,
+  cols: 3,
+  deskCount: 21,
+  seatsPerDesk: 2,
   sortKey: 'auto',
   fillOrder: 'col',
+  balanceCols: true,
   startCorner: 'front-left',
   doorPos: 'front-right',
   teacherPos: 'front-left',
@@ -37,7 +38,7 @@ const DEFAULTS = {
   lang: 'vi',
 };
 // Đổi các mục này thì phải xếp lại từ đầu.
-const ARRANGE_KEYS = ['rows', 'cols', 'deskCount', 'seatsPerDesk', 'sortKey', 'fillOrder', 'startCorner'];
+const ARRANGE_KEYS = ['rows', 'cols', 'deskCount', 'seatsPerDesk', 'sortKey', 'fillOrder', 'startCorner', 'balanceCols'];
 
 const $ = (sel) => document.querySelector(sel);
 const state = {
@@ -138,6 +139,7 @@ function rearrange() {
     sortKey: c.sortKey,
     fillOrder: c.fillOrder,
     startCorner: c.startCorner,
+    balanceCols: c.balanceCols,
     seed: state.seed,
   });
   state.selected = null;
@@ -204,7 +206,8 @@ function render() {
   $('#warnings').innerHTML = warn.join('');
 
   renderOrderTiles(cfg);
-  renderOrderPreview($('#orderPreview'), cfg);
+  renderOrderPreview($('#orderPreview'), cfg, students.length);
+  $('#balanceField').hidden = !BALANCE_ORDERS.includes(cfg.fillOrder);
 
   $('#btnReshuffle').hidden = cfg.sortKey !== 'random';
   const eb = $('#btnEdit');

@@ -182,6 +182,56 @@ export function seatSequence({ rows, cols, deskCount, seatsPerDesk = 1, fillOrde
   return { desks, seats };
 }
 
+/** Các kiểu điền theo dãy dọc: điền kín dãy này mới sang dãy sau, nên có thể chia đều sĩ số cho các dãy. */
+export const BALANCE_ORDERS = ['col', 'col-snake'];
+
+/**
+ * Chia đều `count` thí sinh cho các dãy: mỗi dãy chỉ nhận phần của mình (dãy được điền trước nhận phần dư),
+ * thay vì điền kín dãy đầu rồi để dãy cuối trống nhiều.
+ * Trong mỗi dãy, thí sinh ngồi dồn về phía bắt đầu (phía bảng nếu bắt đầu từ bàn đầu), nên dãy đi ngược
+ * chiều (ziczac) bắt đầu từ hàng cuối có người chứ không phải cuối phòng; chỗ trống luôn dồn về cùng một phía.
+ * seats: thứ tự chỗ từ seatSequence. Trả về các chỗ được dùng, giữ nguyên thứ tự điền.
+ */
+export function balanceSeats(seats, count, { rows, startCorner = 'front-left' } = {}) {
+  if (count >= seats.length) return seats;
+  const byCol = new Map();
+  seats.forEach((st, k) => {
+    if (!byCol.has(st.c)) byCol.set(st.c, []);
+    byCol.get(st.c).push(k);
+  });
+  // Chia lần lượt từng người cho các dãy theo thứ tự điền, bỏ qua dãy đã đầy.
+  const cols = [...byCol.keys()];
+  const quota = new Map(cols.map((c) => [c, 0]));
+  let left = count;
+  while (left > 0) {
+    for (const c of cols) {
+      if (left > 0 && quota.get(c) < byCol.get(c).length) {
+        quota.set(c, quota.get(c) + 1);
+        left--;
+      }
+    }
+  }
+  const fromBack = startCorner.startsWith('back');
+  const dist = (st) => (fromBack ? rows - 1 - st.r : st.r);
+  const keep = new Set();
+  for (const c of cols) {
+    // Các chỗ gần phía bắt đầu nhất; cùng hàng thì chỗ được điền trước.
+    const pick = byCol
+      .get(c)
+      .slice()
+      .sort((a, b) => dist(seats[a]) - dist(seats[b]) || a - b)
+      .slice(0, quota.get(c));
+    pick.forEach((k) => keep.add(k));
+  }
+  return seats.filter((_, k) => keep.has(k));
+}
+
+/** Các chỗ sẽ có người, theo thứ tự điền (đã chia đều cho các dãy nếu bật và áp dụng được). */
+export function usedSeats(seats, count, { rows, fillOrder, startCorner, balanceCols = true }) {
+  if (!balanceCols || !BALANCE_ORDERS.includes(fillOrder)) return seats;
+  return balanceSeats(seats, count, { rows, startCorner });
+}
+
 /**
  * Xếp thí sinh vào chỗ.
  * Trả về { desks, overflow, sortKey }:
@@ -198,8 +248,9 @@ export function arrange(students, cfg) {
   const { desks: seq, seats } = seatSequence({ rows, cols, deskCount, seatsPerDesk, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner });
 
   const desks = seq.map(({ r, c }, k) => ({ no: k + 1, r, c, seats: new Array(seatsPerDesk).fill(null) }));
+  const fill = usedSeats(seats, sorted.length, { rows, fillOrder: cfg.fillOrder, startCorner: cfg.startCorner, balanceCols: cfg.balanceCols });
   let i = 0;
-  for (const st of seats) {
+  for (const st of fill) {
     if (i >= sorted.length) break;
     desks[st.desk].seats[st.s] = sorted[i++];
   }

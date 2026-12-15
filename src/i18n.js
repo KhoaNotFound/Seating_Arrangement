@@ -69,6 +69,8 @@ const vi = {
   'sort.random': 'Ngẫu nhiên',
   's4.fillOrder': 'Thứ tự điền chỗ',
   's4.sequential': 'Lần lượt',
+  's4.balance': 'Chia đều thí sinh cho các dãy',
+  's4.balanceHint': 'Mỗi dãy nhận số thí sinh gần bằng nhau, vẫn điền từ trên xuống (dãy ziczac từ dưới lên); chỗ trống dồn về các hàng cuối của mọi dãy thay vì để trống cả một dãy.',
   'fill.col-snake': 'Dãy dọc, ziczac',
   'fill.col': 'Dãy dọc, cùng chiều',
   'fill.row-snake': 'Hàng ngang, ziczac',
@@ -243,6 +245,7 @@ const vi = {
   'pv.explain': 'Số 1 là người đứng đầu danh sách (SBD hoặc STT nhỏ nhất), rồi lần lượt theo mũi tên.',
   'pv.dashed': 'Nét đứt: nhảy sang chỗ không sát chỗ trước.',
   'pv.unused': ' Ô viền đứt, không số: bàn không dùng.',
+  'pv.balanced': (n) => ` Đang chia đều ${n} thí sinh cho các dãy; chỗ không số để trống.`,
 
   // File xuất (export.js, read-file.js)
   'file.base': 'So_do_cho_ngoi',
@@ -325,6 +328,8 @@ const en = {
   'sort.random': 'Random',
   's4.fillOrder': 'Seat filling order',
   's4.sequential': 'One after another',
+  's4.balance': 'Spread candidates evenly across columns',
+  's4.balanceHint': 'Each column gets about the same number of candidates, still filled top to bottom (zigzag columns bottom to top); empty seats collect in the back rows of every column instead of leaving a whole column empty.',
   'fill.col-snake': 'Down columns, zigzag',
   'fill.col': 'Down columns, same direction',
   'fill.row-snake': 'Across rows, zigzag',
@@ -496,6 +501,7 @@ const en = {
   'pv.explain': 'Number 1 is the first person on the list (lowest candidate number or list number), then follow the arrows.',
   'pv.dashed': 'Dashed line: a jump to a seat not next to the previous one.',
   'pv.unused': ' Dashed boxes without numbers: desks not in use.',
+  'pv.balanced': (n) => ` Spreading ${n} candidates evenly across columns; seats without a number stay empty.`,
 
   'file.base': 'Seating_chart',
   'file.room': 'room',

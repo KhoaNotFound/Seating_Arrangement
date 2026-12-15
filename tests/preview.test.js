@@ -15,3 +15,9 @@ test('ziczac chỉ có bước liền kề, cùng chiều có bước quay lại
   const straight = orderSvg({ rows: 3, cols: 3, fillOrder: 'row', startCorner: 'front-left', mini: true });
   assert.equal((straight.match(/class="pv-jump"/g) || []).length, 2);
 });
+
+test('hình xem trước theo sĩ số: chỉ đánh số chỗ có người khi chia đều dãy', () => {
+  const svg = orderSvg({ rows: 7, cols: 3, deskCount: 21, fillOrder: 'col-snake', startCorner: 'front-left', seatsPerDesk: 2, count: 33 });
+  assert.equal((svg.match(/class="pv-num"/g) || []).length, 33);
+  assert.equal((svg.match(/class="pv-empty"/g) || []).length, 3); // hàng 7 của cả 3 dãy
+});
