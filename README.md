@@ -1,46 +1,55 @@
-# Xếp chỗ ngồi phòng thi
+# Exam Seating Arrangement
 
-Web app xếp chỗ ngồi cho học sinh trong phòng thi/kiểm tra, theo **số báo danh**, hoặc theo **số thứ tự** khi chưa có SBD.
+A web app that builds seating charts for exam and test rooms. It seats students by **candidate number**, or by **list number** when candidate numbers haven't been assigned yet.
 
-**Dùng trực tuyến:** https://khoanotfound.github.io/Seating_Arrangement/
+**Live app:** https://khoanotfound.github.io/Seating_Arrangement/
 
-## Chức năng (bản demo)
+The interface is in Vietnamese by default. Use the **English** / **Tiếng Việt** button in the header to switch languages. The choice is remembered, and it also sets the language of the chart and of exported files.
 
-- **Nhập danh sách:** file Excel (.xlsx, .xls), .ods, .csv, hoặc dán thẳng từ Excel. Tự nhận cột STT, SBD, Họ và tên (kể cả tách Họ đệm / Tên hoặc ô gộp), Ngày sinh, Lớp. Có file mẫu và dữ liệu thử.
-- **Bố trí phòng:** kích thước phòng tính bằng số hàng bàn × số dãy (cột) bàn, số bàn sử dụng, số chỗ mỗi bàn (có nút tự tính số hàng theo sĩ số).
-- **8 kiểu điền chỗ:** lần lượt theo dãy dọc / hàng ngang (ziczac hoặc cùng chiều) và 4 kiểu giãn cách để hạn chế nhìn bài: ô cờ, cách dãy, cách hàng, theo đường chéo.
-- **Bàn nhiều chỗ:** kiểu lần lượt ngồi kín bàn rồi sang bàn sau; kiểu giãn cách áp dụng trên từng chỗ ngồi, nên ô cờ và cách dãy cho mỗi bàn một người trước, hai bạn cùng bàn không có SBD liền nhau. Hình xem trước đánh số theo từng chỗ.
-- **Giao diện:** trên máy tính, cột thiết lập bên trái tự cuộn, khung sơ đồ đứng yên; lăn chuột trên sơ đồ để phóng to/thu nhỏ quanh đúng điểm đang trỏ, kéo chuột để di chuyển sơ đồ (có nút −, +, "Vừa khung"). Trên điện thoại, trang chia 3 màn hình (Danh sách, Bố trí, Sơ đồ) chuyển bằng thanh tab ở đáy; đổi chỗ bằng cách chạm.
-- **Tự điền thông tin phòng thi:** đọc kỳ kiểm tra, hội đồng/trường, phòng, môn, ngày, buổi từ các dòng đầu file (phía trên bảng), điền sẵn vào mục 2 để giáo viên xem lại.
-- **Thứ tự điền chỗ có hình minh hoạ:** mỗi lựa chọn (dãy dọc/hàng ngang, ziczac/cùng chiều, góc bắt đầu) có sơ đồ thu nhỏ tô màu; khung "Xem trước phòng của bạn" vẽ đúng số hàng × dãy, cửa vào, bàn giám thị và đánh số thứ tự từng bàn.
-- **Cách xếp:** theo SBD, STT, tên, thứ tự trong file hoặc ngẫu nhiên. Điền theo dãy dọc hoặc hàng ngang (thẳng hoặc ziczac), bắt đầu từ góc tuỳ chọn.
-- **Đánh dấu** cửa vào, bàn giám thị 1, vị trí ngồi của giám thị 2.
-- **Chỉnh sửa thủ công** (nút bật/tắt): sửa, thêm, xoá thí sinh trước khi xếp; đổi chỗ (bấm hoặc kéo thả), đưa ra/vào chỗ, sửa thông tin sau khi xếp.
-- **Xuất file:** PNG, PDF, Word (theo mẫu "Sơ đồ bố trí chỗ ngồi học sinh", A4), Excel, hoặc in trực tiếp.
-- Giao diện tiếng Việt, mặc định sáng, có chế độ tối, chữ to, chỉnh được cỡ chữ.
+## Features (demo version)
 
-## Quyền riêng tư
+- **Importing the list:** Excel (.xlsx, .xls), .ods or .csv files, or paste straight from Excel. The app detects the No., Candidate No., Full name (including names split into family/middle name and given name, or merged cells), Date of birth and Class columns, with Vietnamese or English headers. A template file and sample data are included.
+- **Room layout:** room size in rows × columns of desks, number of desks in use, and seats per desk. A button fits the number of rows to the class size.
+- **8 seat-filling orders:** one after another down columns or across rows (zigzag or same direction), plus 4 spaced-out orders that discourage copying: checkerboard, every other column, every other row, and diagonal.
+- **Multi-seat desks:** the sequential orders fill a desk completely before moving on. The spaced-out orders work seat by seat, so checkerboard and every-other-column give each desk one candidate first, and desk mates never have consecutive candidate numbers. The preview numbers every seat.
+- **Layout:** on a computer, the settings column on the left scrolls while the chart frame stays fixed. Scroll over the chart to zoom around the pointer, and drag to pan. There are also −, + and "Fit" buttons. On a phone, the page splits into 3 screens (List, Layout, Chart) with a tab bar at the bottom, and seats are swapped by tapping.
+- **Room details filled in for you:** the exam name, council/school, room, subject, date and session are read from the lines above the table in the file and filled into section 2 for the teacher to check. This currently recognises Vietnamese-style headings.
+- **Illustrated filling order:** every option (columns or rows, zigzag or same direction, starting corner) has a small coloured diagram. "Preview of your room" draws your actual rows × columns, the door and the proctor desk, and numbers each desk in order.
+- **Ordering:** by candidate number, list number, given name, order in the file, or random. Seats are filled down columns or across rows (straight or zigzag), starting from the corner you choose.
+- **Markers** for the door, proctor 1's desk and where proctor 2 sits.
+- **Manual editing** (on/off button): edit, add and delete candidates before arranging; after arranging, swap seats (click or drag and drop), move candidates in or out of seats, and edit their details.
+- **Export:** PNG, PDF, Word (A4, following the standard Vietnamese "Sơ đồ bố trí chỗ ngồi học sinh" seating-chart layout), Excel, or print directly.
+- Vietnamese and English interface, light theme by default with a dark mode, large text, and adjustable font size.
 
-Mọi xử lý diễn ra trong trình duyệt. Danh sách học sinh **không được gửi đi và không được lưu lại** (không có máy chủ, không có cơ sở dữ liệu), nên tải lại trang là danh sách mất. Trình duyệt chỉ nhớ thiết lập phòng và giao diện.
+## Privacy
 
-## Phát triển
+Everything runs in the browser. The student list is **never uploaded and never stored**: there is no server and no database, so reloading the page clears the list. The browser only remembers the room setup and display preferences (theme, font size, language).
+
+## Development
 
 ```bash
 npm install
-npm run dev      # chạy thử tại http://localhost:5173
-npm test         # kiểm thử thuật toán xếp chỗ và đọc danh sách
-npm run build    # đóng gói vào dist/
+npm run dev      # dev server at http://localhost:5173
+npm test         # tests for the seating algorithm and list parsing
+npm run build    # bundle into dist/
 ```
 
-Mỗi lần push lên nhánh `main`, GitHub Actions ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) chạy kiểm thử, build và deploy lên GitHub Pages. Pull request chỉ chạy kiểm thử và build.
+Every push to `main` triggers GitHub Actions ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) to run the tests, build, and deploy to GitHub Pages. Pull requests only run the tests and the build.
 
-## Cấu trúc
+## Project structure
 
-| Tệp | Nội dung |
+| File | Contents |
 | --- | --- |
-| `src/arrange.js` | Thuật toán sắp xếp và điền chỗ |
-| `src/parse-table.js` | Nhận diện cột, chuyển bảng thành danh sách thí sinh |
-| `src/read-file.js` | Đọc file Excel/CSV, tạo file mẫu |
-| `src/render.js` | Vẽ sơ đồ và bảng danh sách |
-| `src/export.js` | Xuất PNG, PDF, Word, Excel |
-| `src/main.js` | Giao diện, chế độ chỉnh sửa thủ công |
+| `src/arrange.js` | Sorting and seat-filling algorithm |
+| `src/parse-table.js` | Column detection, turning a table into a candidate list |
+| `src/meta.js` | Reading exam details from the lines above the table |
+| `src/read-file.js` | Reading Excel/CSV files, generating the template |
+| `src/render.js` | Drawing the chart and the candidate table |
+| `src/preview.js` | Filling-order diagrams and the room preview |
+| `src/export.js` | PNG, PDF, Word and Excel export |
+| `src/i18n.js` | Vietnamese and English interface strings |
+| `src/main.js` | User interface, manual editing mode |
+
+### Adding or changing interface text
+
+All user-facing text lives in `src/i18n.js`, with one dictionary per language (`vi`, `en`). In `index.html`, an element marked `data-i18n="key"` gets its text from the dictionary. `data-i18n-html`, `data-i18n-placeholder`, `data-i18n-title` and `data-i18n-aria-label` do the same for HTML content and attributes. In JavaScript, call `t('key', ...args)`. Add each new key to both dictionaries; a key missing from `en` falls back to Vietnamese.

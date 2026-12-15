@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Xếp chỗ ngồi phòng thi theo số báo danh / số thứ tự",
+  "description": "Exam room seating arrangement by candidate number or list number",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
