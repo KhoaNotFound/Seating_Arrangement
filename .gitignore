@@ -5,3 +5,6 @@ dist/
 
 # Tài liệu mẫu tham khảo, không đưa lên repo
 /*.docx
+
+# Danh sách học sinh thật dùng để thử, không đưa lên repo công khai
+/data_sample/
