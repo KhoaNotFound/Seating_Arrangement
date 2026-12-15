@@ -2,9 +2,10 @@ import './style.css';
 import { arrange, suggestLayout, clampInt, resolveSortKey, sortStudents } from './arrange.js';
 import { parseTable, textToRows } from './parse-table.js';
 import { extractMeta } from './meta.js';
-import { renderChart, renderList, renderUnplaced, renderSeatEditor, SORT_LABELS } from './render.js';
+import { renderChart, renderList, renderUnplaced, renderSeatEditor, sortLabel, esc } from './render.js';
 import { SAMPLE_ROWS } from './sample.js';
 import { renderOrderPreview, renderOrderTiles } from './preview.js';
+import { t, setLang, applyI18n } from './i18n.js';
 
 // Chỉ thiết lập phòng/giao diện được lưu trên máy. Danh sách thí sinh chỉ nằm trong bộ nhớ của trang
 // và mất khi đóng hoặc tải lại trang.
@@ -34,6 +35,7 @@ const DEFAULTS = {
   chartFont: 17,
   uiFont: 18,
   theme: 'light',
+  lang: 'vi',
 };
 // Đổi các mục này thì phải xếp lại từ đầu.
 const ARRANGE_KEYS = ['rows', 'cols', 'deskCount', 'seatsPerDesk', 'sortKey', 'fillOrder', 'startCorner'];
@@ -50,6 +52,7 @@ const state = {
   selected: null, // "deskIdx-seatIdx"
   dirty: false, // đã chỉnh sửa thủ công sơ đồ kể từ lần xếp gần nhất
   nextId: 0,
+  status: () => t('s1.empty'), // dòng trạng thái mục 1, dạng hàm để đổi ngôn ngữ vẫn viết lại được
 };
 
 function loadSettings() {
@@ -69,12 +72,18 @@ function saveSettings() {
 
 let toastTimer;
 function toast(msg, isError = false) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.toggle('error', isError);
-  t.classList.add('show');
+  const box = $('#toast');
+  box.textContent = msg;
+  box.classList.toggle('error', isError);
+  box.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+  toastTimer = setTimeout(() => box.classList.remove('show'), 3500);
+}
+
+/** Dòng trạng thái ở mục 1. fn trả về HTML theo ngôn ngữ hiện tại. */
+function setStatus(fn) {
+  state.status = fn;
+  $('#listStatus').innerHTML = fn();
 }
 
 // ---------- Giao diện chung ----------
@@ -82,8 +91,22 @@ function applyTheme() {
   const dark = state.cfg.theme === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const btn = $('#themeToggle');
-  btn.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
+  btn.textContent = dark ? t('theme.light') : t('theme.dark');
   btn.setAttribute('aria-pressed', String(dark));
+}
+/** Đổi toàn bộ chữ trên giao diện theo state.cfg.lang (mặc định tiếng Việt). */
+function applyLang() {
+  setLang(state.cfg.lang);
+  const lang = state.cfg.lang === 'en' ? 'en' : 'vi';
+  document.documentElement.lang = lang;
+  document.title = t('app.title');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('app.description'));
+  applyI18n();
+  document.querySelectorAll('[data-i18n-n]').forEach((el) => (el.textContent = t('s3.seatsN', Number(el.dataset.i18nN))));
+  // Nút đổi ngôn ngữ ghi tên ngôn ngữ kia, bằng chính ngôn ngữ đó.
+  $('#langToggle').lang = lang === 'en' ? 'vi' : 'en';
+  $('#listStatus').innerHTML = state.status();
+  applyTheme();
 }
 function applyUiFont() {
   document.documentElement.style.fontSize = `${state.cfg.uiFont}px`;
@@ -167,16 +190,16 @@ function render() {
 
   const capacity = layout.desks.length * layout.seatsPerDesk;
   const placedCount = students.length - rest.length;
-  $('#capacityInfo').textContent = `Sức chứa: ${capacity} chỗ (${layout.desks.length} bàn × ${layout.seatsPerDesk} chỗ). Sĩ số: ${students.length}.`;
+  $('#capacityInfo').textContent = t('msg.capacity', capacity, layout.desks.length, layout.seatsPerDesk, students.length);
   $('#summary').textContent = students.length
-    ? `Đã xếp ${placedCount}/${students.length} thí sinh vào ${layout.rows} hàng × ${layout.cols} dãy, theo ${SORT_LABELS[layout.sortKey] || ''}.${state.dirty ? ' Có chỉnh sửa thủ công.' : ''}`
+    ? t('msg.summary', placedCount, students.length, layout.rows, layout.cols, sortLabel(layout.sortKey)) + (state.dirty ? t('msg.summaryDirty') : '')
     : '';
 
   const warn = [];
   if (!students.length)
-    warn.push('<div class="note">Chưa có danh sách thí sinh. Chọn file ở mục 1, bấm <b>Dùng dữ liệu thử</b> để xem trước, hoặc bật <b>Chỉnh sửa thủ công</b> để nhập tay.</div>');
-  if (rest.length) warn.push(`<div class="warn">Còn <b>${rest.length}</b> thí sinh chưa có chỗ. Hãy tăng số hàng, số dãy, số bàn hoặc số chỗ mỗi bàn, hoặc xếp tay ở chế độ chỉnh sửa.</div>`);
-  if (cfg.deskCount > cfg.rows * cfg.cols) warn.push(`<div class="warn">Số bàn sử dụng (${cfg.deskCount}) lớn hơn số ô trên sơ đồ (${cfg.rows} × ${cfg.cols}), chỉ dùng được ${cfg.rows * cfg.cols} bàn.</div>`);
+    warn.push(`<div class="note">${t('warn.noList')}</div>`);
+  if (rest.length) warn.push(`<div class="warn">${t('warn.unplaced', rest.length)}</div>`);
+  if (cfg.deskCount > cfg.rows * cfg.cols) warn.push(`<div class="warn">${t('warn.tooManyDesks', cfg.deskCount, cfg.rows, cfg.cols)}</div>`);
   $('#warnings').innerHTML = warn.join('');
 
   renderOrderTiles(cfg);
@@ -185,7 +208,7 @@ function render() {
   $('#btnReshuffle').hidden = cfg.sortKey !== 'random';
   const eb = $('#btnEdit');
   eb.setAttribute('aria-pressed', String(state.editing));
-  eb.textContent = state.editing ? '✏️ Chỉnh sửa thủ công: ĐANG BẬT' : '✏️ Chỉnh sửa thủ công: TẮT';
+  eb.textContent = state.editing ? t('edit.on') : t('edit.off');
   document.body.classList.toggle('is-editing', state.editing);
   $('#btnAddStudent').hidden = !state.editing;
   fitChart();
@@ -325,16 +348,16 @@ function afterListChange() {
 }
 
 function confirmDiscard() {
-  return !state.dirty || window.confirm('Thao tác này sẽ xếp lại từ đầu và bỏ các chỉnh sửa thủ công trên sơ đồ. Tiếp tục?');
+  return !state.dirty || window.confirm(t('confirm.discard'));
 }
 
 // ---------- Nạp danh sách ----------
-const META_LABELS = { examName: 'kỳ kiểm tra', school: 'hội đồng/trường', roomName: 'phòng', subject: 'môn', examDate: 'ngày', session: 'buổi' };
+const META_KEYS = ['examName', 'school', 'roomName', 'subject', 'examDate', 'session'];
 
 /** Điền thông tin phòng thi đọc được từ đầu file vào mục 2 và tô sáng các ô vừa điền. */
 function applyMeta(meta) {
   document.querySelectorAll('.autofilled').forEach((el) => el.classList.remove('autofilled'));
-  const keys = Object.keys(META_LABELS).filter((k) => meta[k]);
+  const keys = META_KEYS.filter((k) => meta[k]);
   for (const k of keys) {
     state.cfg[k] = meta[k];
     const el = document.getElementById(k);
@@ -342,32 +365,36 @@ function applyMeta(meta) {
     el.classList.add('autofilled');
   }
   if (keys.length) saveSettings();
-  return keys.map((k) => META_LABELS[k]);
+  return keys;
 }
 
+/** sourceLabel: hàm trả về tên nguồn (file, trang tính…) theo ngôn ngữ hiện tại. */
 function useRows(rows, sourceLabel) {
   const { students, header, headerRow } = parseTable(rows);
   if (!students.length) {
-    toast('Không tìm thấy thí sinh nào. Kiểm tra file có cột "Họ và tên" và "SBD" hoặc "STT".', true);
-    $('#listStatus').textContent = 'Không đọc được danh sách.';
+    toast(t('load.none'), true);
+    setStatus(() => t('load.failed'));
     return;
   }
   if (!confirmDiscard()) return;
   state.students = students;
   state.nextId = students.length;
   const withSbd = students.filter((s) => s.sbd).length;
-  const basis = withSbd ? `có SBD: ${withSbd}/${students.length}` : 'chưa có SBD, sẽ xếp theo số thứ tự';
+  const n = students.length;
   const filled = applyMeta(extractMeta(rows, headerRow));
-  $('#listStatus').innerHTML =
-    `Đã nạp <b>${students.length}</b> thí sinh từ ${sourceLabel} (${basis}).${header ? '' : ' Không thấy dòng tiêu đề, cột đã được đoán tự động.'}` +
-    (filled.length ? ` Đã điền sẵn ${filled.join(', ')} ở mục 2 (ô tô xanh), hãy xem lại.` : '');
+  setStatus(
+    () =>
+      t('load.done', n, esc(sourceLabel()), withSbd ? t('load.withSbd', withSbd, n) : t('load.noSbd')) +
+      (header ? '' : t('load.noHeader')) +
+      (filled.length ? t('load.filled', filled.map((k) => t(`meta.${k}`)).join(', ')) : ''),
+  );
   rearrange();
   render();
 }
 
 async function handleFile(file) {
   if (!file) return;
-  $('#listStatus').textContent = 'Đang đọc file…';
+  setStatus(() => t('load.reading'));
   try {
     const { readFile } = await import('./read-file.js');
     state.sheets = await readFile(file);
@@ -376,11 +403,11 @@ async function handleFile(file) {
     $('#sheetField').hidden = state.sheets.length < 2;
     const idx = Math.max(0, state.sheets.findIndex((s) => parseTable(s.rows).students.length));
     select.value = String(idx);
-    useRows(state.sheets[idx].rows, `file "${file.name}"`);
+    useRows(state.sheets[idx].rows, () => t('src.file', file.name));
   } catch (err) {
     console.error(err);
-    toast('Không đọc được file. Hãy dùng file Excel (.xlsx, .xls) hoặc .csv.', true);
-    $('#listStatus').textContent = 'Lỗi đọc file.';
+    toast(t('load.badFile'), true);
+    setStatus(() => t('load.fileError'));
   }
 }
 
@@ -412,7 +439,7 @@ function bindEditing() {
     state.editing = !state.editing;
     state.selected = null;
     render();
-    toast(state.editing ? 'Đã bật chỉnh sửa: bấm 2 chỗ để đổi chỗ, sửa trực tiếp trong danh sách.' : 'Đã tắt chỉnh sửa thủ công.');
+    toast(state.editing ? t('toast.editOn') : t('toast.editOff'));
     // Điện thoại: mọi thao tác chỉnh sửa nằm ở màn hình Sơ đồ.
     if (state.editing && !desktopMq.matches) gotoTab('chart');
   });
@@ -420,7 +447,7 @@ function bindEditing() {
     if (!confirmDiscard()) return;
     rearrange();
     render();
-    toast('Đã xếp lại theo thiết lập hiện tại.');
+    toast(t('toast.rearranged'));
   });
 
   const chart = $('#chart');
@@ -472,7 +499,7 @@ function bindEditing() {
     if (!chip) return;
     const st = findStudent(chip.dataset.uid);
     const target = state.selected || firstEmptySeat();
-    if (!target) return toast('Không còn chỗ trống. Hãy chọn một chỗ để thay, hoặc tăng số bàn.', true);
+    if (!target) return toast(t('toast.noEmptySeat'), true);
     placeStudent(st, target);
     state.selected = null;
     render();
@@ -501,7 +528,7 @@ function bindEditing() {
     }
     if (act === 'delete') {
       const st = desk.seats[s];
-      if (st && window.confirm(`Xoá thí sinh "${st.name || st.sbd}" khỏi danh sách?`)) {
+      if (st && window.confirm(t('confirm.delete', st.name || st.sbd || t('noName')))) {
         removeStudent(st);
         state.selected = null;
       }
@@ -532,7 +559,7 @@ function bindEditing() {
     const uid = e.target.closest('[data-del]')?.dataset.del;
     if (uid === undefined) return;
     const st = findStudent(uid);
-    if (st && window.confirm(`Xoá thí sinh "${st.name || st.sbd || 'chưa có tên'}" khỏi danh sách?`)) {
+    if (st && window.confirm(t('confirm.delete', st.name || st.sbd || t('noName')))) {
       removeStudent(st);
       afterListChange();
     }
@@ -588,27 +615,27 @@ function bindSettings() {
 
   $('#sheetSelect').addEventListener('change', (e) => {
     const s = state.sheets[Number(e.target.value)];
-    if (s) useRows(s.rows, `trang tính "${s.name}"`);
+    if (s) useRows(s.rows, () => t('src.sheet', s.name));
   });
   $('#btnTemplate').addEventListener('click', async () => (await import('./read-file.js')).downloadTemplate());
-  $('#btnSample').addEventListener('click', () => useRows(SAMPLE_ROWS, 'dữ liệu thử'));
+  $('#btnSample').addEventListener('click', () => useRows(SAMPLE_ROWS, () => t('src.sample')));
   $('#btnPasteToggle').addEventListener('click', () => {
     const box = $('#pasteBox');
     box.hidden = !box.hidden;
     if (!box.hidden) $('#pasteText').focus();
   });
-  $('#btnPasteApply').addEventListener('click', () => useRows(textToRows($('#pasteText').value), 'danh sách đã dán'));
+  $('#btnPasteApply').addEventListener('click', () => useRows(textToRows($('#pasteText').value), () => t('src.paste')));
   $('#btnClear').addEventListener('click', () => {
-    if (!state.students.length || !window.confirm('Xoá toàn bộ danh sách thí sinh đang mở?')) return;
+    if (!state.students.length || !window.confirm(t('confirm.clear'))) return;
     state.students = [];
     rearrange();
-    $('#listStatus').textContent = 'Đã xoá danh sách.';
+    setStatus(() => t('status.cleared'));
     render();
   });
 
   $('#btnSuggest').addEventListener('click', () => {
     const c = state.cfg;
-    if (!state.students.length) return toast('Hãy nạp danh sách thí sinh trước.', true);
+    if (!state.students.length) return toast(t('toast.loadFirst'), true);
     if (!confirmDiscard()) return;
     const g = suggestLayout({ studentCount: state.students.length, seatsPerDesk: c.seatsPerDesk, cols: c.cols });
     Object.assign(c, { rows: g.rows, cols: g.cols, deskCount: g.deskCount });
@@ -616,7 +643,7 @@ function bindSettings() {
     saveSettings();
     rearrange();
     render();
-    toast(`Đã đặt ${g.rows} hàng × ${g.cols} dãy, dùng ${g.deskCount} bàn.`);
+    toast(t('toast.suggested', g.rows, g.cols, g.deskCount));
   });
   $('#btnReshuffle').addEventListener('click', () => {
     if (!confirmDiscard()) return;
@@ -626,12 +653,12 @@ function bindSettings() {
   });
   $('#btnReset').addEventListener('click', () => {
     if (!confirmDiscard()) return;
-    state.cfg = { ...DEFAULTS, theme: state.cfg.theme, uiFont: state.cfg.uiFont };
+    state.cfg = { ...DEFAULTS, theme: state.cfg.theme, uiFont: state.cfg.uiFont, lang: state.cfg.lang };
     saveSettings();
     fillInputs();
     rearrange();
     render();
-    toast('Đã khôi phục thiết lập mặc định.');
+    toast(t('toast.reset'));
   });
 
   $('#themeToggle').addEventListener('click', (e) => {
@@ -655,6 +682,12 @@ function bindSettings() {
       );
     });
   });
+  $('#langToggle').addEventListener('click', () => {
+    state.cfg.lang = state.cfg.lang === 'en' ? 'vi' : 'en';
+    saveSettings();
+    applyLang();
+    render();
+  });
   $('#fsUp').addEventListener('click', () => {
     state.cfg.uiFont = Math.min(26, state.cfg.uiFont + 1);
     saveSettings();
@@ -672,10 +705,10 @@ function bindExport() {
   document.querySelectorAll('[data-export]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const kind = btn.dataset.export;
-      if (!state.students.length) return toast('Chưa có danh sách thí sinh để xuất.', true);
+      if (!state.students.length) return toast(t('toast.nothingToExport'), true);
       btn.disabled = true;
       const old = btn.textContent;
-      btn.textContent = 'Đang xuất…';
+      btn.textContent = t('export.busy');
       state.selected = null;
       render();
       try {
@@ -685,10 +718,10 @@ function bindExport() {
         if (kind === 'pdf') await ex.exportPdf(chart, state.cfg);
         if (kind === 'docx') await ex.exportDocx(state.layout, state.cfg);
         if (kind === 'xlsx') await ex.exportXlsx(state.layout, state.cfg);
-        toast('Đã tạo file, xem trong thư mục Tải xuống.');
+        toast(t('toast.exported'));
       } catch (err) {
         console.error(err);
-        toast('Xuất file không thành công. Hãy thử lại.', true);
+        toast(t('toast.exportFailed'), true);
       } finally {
         btn.disabled = false;
         btn.textContent = old;
@@ -775,7 +808,7 @@ desktopMq.addEventListener('change', () => fitChart());
 window.addEventListener('beforeprint', () => fitChart(720));
 window.addEventListener('afterprint', () => fitChart());
 
-applyTheme();
+applyLang();
 applyUiFont();
 fillInputs();
 bindSettings();

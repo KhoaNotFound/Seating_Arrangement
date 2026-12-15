@@ -2,11 +2,12 @@
 // mũi tên nối các chỗ theo đúng thứ tự xếp. Dùng chung hàm seatSequence với thuật toán xếp thật,
 // nên hình luôn khớp với sơ đồ sẽ ra.
 import { seatSequence, clampInt } from './arrange.js';
+import { t } from './i18n.js';
 
 let uid = 0;
 
-function hue(t) {
-  return Math.round(210 - t * 185); // 210 xanh dương → 25 cam
+function hue(x) {
+  return Math.round(210 - x * 185); // 210 xanh dương → 25 cam
 }
 
 /**
@@ -113,9 +114,9 @@ function slotHtml(items) {
 /** Khung xem trước: lưới thật của phòng + vị trí cửa vào, bàn giám thị 1. */
 export function renderOrderPreview(el, cfg) {
   const slots = { 'front-left': [], 'front-center': [], 'front-right': [], 'back-left': [], 'back-center': [], 'back-right': [] };
-  slots[cfg.teacherPos]?.push(['pv-teacher', 'Bàn GT 1']);
-  slots[cfg.doorPos]?.push(['pv-door', 'Cửa vào']);
-  if (!slots['front-center'].length) slots['front-center'].push(['pv-front', 'Phía bảng']);
+  slots[cfg.teacherPos]?.push(['pv-teacher', t('pv.teacher')]);
+  slots[cfg.doorPos]?.push(['pv-door', t('pv.door')]);
+  if (!slots['front-center'].length) slots['front-center'].push(['pv-front', t('pv.front')]);
   const strip = (side) =>
     `<div class="pv-strip">${['left', 'center', 'right'].map((p) => `<div class="pv-slot ${p}">${slotHtml(slots[`${side}-${p}`])}</div>`).join('')}</div>`;
 
@@ -127,21 +128,21 @@ export function renderOrderPreview(el, cfg) {
   const firstWave = seats.filter((st) => st.phase !== 2).length;
   const waveNote =
     firstWave < seats.length
-      ? ` Số 1–${firstWave} (vòng liền) là đợt 1, thí sinh ngồi cách nhau; chỗ vòng đứt chỉ dùng khi sĩ số vượt ${firstWave}.`
+      ? t('pv.wave', firstWave)
       : '';
   const what =
     spd > 1
-      ? `Mỗi khung là một bàn ${spd} chỗ; số trên từng chỗ là thứ tự thí sinh trong danh sách.`
-      : 'Số trong ô là thứ tự thí sinh, trùng với số "Chỗ" trên sơ đồ.';
+      ? t('pv.whatMulti', spd)
+      : t('pv.whatSingle');
   el.innerHTML = `
     <div class="pv-room">
       ${strip('front')}
       ${orderSvg({ ...cfg, rows, cols, deskCount: used, seatsPerDesk: spd })}
       ${strip('back')}
     </div>
-    <div class="pv-legend"><span class="pv-grad" aria-hidden="true"></span><span>xếp trước</span><span class="pv-sep">→</span><span>xếp sau</span></div>
-    <p class="hint">${what} Số 1 là người đứng đầu danh sách (SBD hoặc STT nhỏ nhất), rồi lần lượt theo mũi tên.${waveNote}
-    Nét đứt: nhảy sang chỗ không sát chỗ trước.${used < rows * cols ? ' Ô viền đứt, không số: bàn không dùng.' : ''}</p>`;
+    <div class="pv-legend"><span class="pv-grad" aria-hidden="true"></span><span>${t('pv.first')}</span><span class="pv-sep">→</span><span>${t('pv.last')}</span></div>
+    <p class="hint">${what} ${t('pv.explain')}${waveNote}
+    ${t('pv.dashed')}${used < rows * cols ? t('pv.unused') : ''}</p>`;
 }
 
 /** Vẽ hình thu nhỏ trong các ô chọn "Thứ tự điền chỗ" và "Bắt đầu từ". */

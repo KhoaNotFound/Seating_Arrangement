@@ -1,9 +1,10 @@
 // Xuất sơ đồ ra PNG, PDF, Word, Excel. Các thư viện được tải khi cần để trang mở nhanh.
-import { headerParts, placements, seatLabel, deskWord, proctor2Pos, LABELS, DOTS } from './render.js';
+import { headerParts, placements, seatLabel, deskWord, proctor2Pos, idText, LABELS, DOTS } from './render.js';
+import { t } from './i18n.js';
 import { normalize } from './parse-table.js';
 
 export function fileBase(cfg) {
-  const parts = ['So_do_cho_ngoi', cfg.roomName && `phong_${cfg.roomName}`, cfg.subject];
+  const parts = [t('file.base'), cfg.roomName && `${t('file.room')}_${cfg.roomName}`, cfg.subject];
   return parts
     .filter(Boolean)
     .map((p) => normalize(p).replace(/\s+/g, '_') || p)
@@ -207,7 +208,7 @@ export async function exportDocx(layout, cfg) {
       desk.seats.forEach((st, s) => {
         const lines = st
           ? [
-              para([run(st.sbd || (st.stt ? `STT ${st.stt}` : ''), { bold: true, size: fs + 2 })]),
+              para([run(idText(st), { bold: true, size: fs + 2 })]),
               ...(cfg.showName ? [para([run(st.name, { size: fs, underline: cfg.underline })])] : []),
               ...(cfg.showDob && st.dob ? [para([run(st.dob, { size: fs - 4, italics: true })])] : []),
               ...(cfg.showClass && st.cls ? [para([run(st.cls, { size: fs - 4, italics: true })])] : []),
@@ -242,14 +243,14 @@ export async function exportDocx(layout, cfg) {
     borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
     rows: [
       new TableRow({
-        children: ['GIÁM THỊ 1', 'GIÁM THỊ 2'].map(
-          (t) =>
+        children: [t('chart.sign1'), t('chart.sign2')].map(
+          (label) =>
             new TableCell({
               width: { size: Math.floor(tableW / 2), type: WidthType.DXA },
               borders: { top: none, bottom: none, left: none, right: none },
               children: [
-                para([run(t, { bold: true })], AlignmentType.CENTER, { before: 160 }),
-                para([run('(Ký, ghi rõ họ tên)', { italics: true, size: 22 })]),
+                para([run(label, { bold: true })], AlignmentType.CENTER, { before: 160 }),
+                para([run(t('chart.signNote'), { italics: true, size: 22 })]),
                 para([run('……………………………………', { size: 20 })], AlignmentType.CENTER, { before: 900 }),
               ],
             }),
@@ -262,19 +263,19 @@ export async function exportDocx(layout, cfg) {
   const listBorder = { top: thin, bottom: thin, left: thin, right: thin };
   const lc = (text, bold) => new TableCell({ borders: listBorder, margins: { left: 80, right: 80 }, children: [para([run(String(text ?? ''), { bold, size: 24 })], AlignmentType.LEFT)] });
   const listRows = placements(layout).map(({ student: st, desk, s }, i) => new TableRow({ children: [i + 1, st.sbd, st.name, st.dob, st.cls, seatLabel(desk, s, S)].map((v) => lc(v)) }));
-  const overRows = (layout.overflow || []).map((st) => new TableRow({ children: ['–', st.sbd, st.name, st.dob, st.cls, 'Chưa có chỗ'].map((v) => lc(v)) }));
+  const overRows = (layout.overflow || []).map((st) => new TableRow({ children: ['–', st.sbd, st.name, st.dob, st.cls, t('list.unseated')].map((v) => lc(v)) }));
   const list = [
-    para([run('DANH SÁCH HỌC SINH VÀ VỊ TRÍ NGỒI', { bold: true, size: 30 })], AlignmentType.CENTER, { after: 60 }),
+    para([run(t('doc.listTitle'), { bold: true, size: 30 })], AlignmentType.CENTER, { after: 60 }),
     para(h.info.flatMap(([l, v], i) => [run(`${i ? '     ' : ''}${l} `, { bold: true }), val(v)]), AlignmentType.CENTER, { after: 160 }),
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
-      rows: [new TableRow({ tableHeader: true, children: ['TT', 'SBD', 'Họ và tên', 'Ngày sinh', 'Lớp', 'Vị trí'].map((t) => lc(t, true)) }), ...listRows, ...overRows],
+      rows: [new TableRow({ tableHeader: true, children: ['no', 'sbd', 'name', 'dob', 'cls', 'pos'].map((k) => lc(t(`col.${k}`), true)) }), ...listRows, ...overRows],
     }),
   ];
 
   const margin = { top: 540, bottom: 567, left: marginLR, right: marginLR };
   const doc = new Document({
-    creator: 'Xếp chỗ ngồi phòng thi',
+    creator: t('app.title'),
     title: LABELS.title,
     styles: { default: { document: { run: { font: FONT, size: 26 } } } },
     sections: [
@@ -324,7 +325,7 @@ export async function exportXlsx(layout, cfg) {
       if (!desk) continue;
       label[c * (S + 1)] = `${word} ${desk.no}`;
       desk.seats.forEach((st, s) => {
-        sbd[c * (S + 1) + s] = st ? st.sbd || (st.stt ? `STT ${st.stt}` : '') : 'Trống';
+        sbd[c * (S + 1) + s] = st ? idText(st) : t('chart.empty');
         name[c * (S + 1) + s] = st ? st.name : '';
       });
     }
@@ -334,13 +335,13 @@ export async function exportXlsx(layout, cfg) {
 
   const ws1 = XLSX.utils.aoa_to_sheet(rows);
   ws1['!cols'] = Array.from({ length: width }, (_, i) => ({ wch: (i + 1) % (S + 1) === 0 ? 3 : 22 }));
-  const list = [['TT', 'SBD', 'Họ và tên', 'Ngày sinh', 'Lớp', word, 'Chỗ', 'Hàng', 'Dãy']];
+  const list = [[...['no', 'sbd', 'name', 'dob', 'cls'].map((k) => t(`col.${k}`)), word, t('col.seat'), t('col.row'), t('col.col')]];
   placements(layout).forEach(({ student: st, desk, s }, i) => list.push([i + 1, st.sbd, st.name, st.dob, st.cls, desk.no, s + 1, desk.r + 1, desk.c + 1]));
-  (layout.overflow || []).forEach((st) => list.push(['–', st.sbd, st.name, st.dob, st.cls, 'Chưa có chỗ']));
+  (layout.overflow || []).forEach((st) => list.push(['–', st.sbd, st.name, st.dob, st.cls, t('list.unseated')]));
   const ws2 = XLSX.utils.aoa_to_sheet(list);
   ws2['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 28 }, { wch: 12 }, { wch: 8 }, { wch: 8 }, { wch: 6 }, { wch: 6 }, { wch: 6 }];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws1, 'Sơ đồ');
-  XLSX.utils.book_append_sheet(wb, ws2, 'Danh sách');
+  XLSX.utils.book_append_sheet(wb, ws1, t('sheet.chart'));
+  XLSX.utils.book_append_sheet(wb, ws2, t('sheet.list'));
   XLSX.writeFile(wb, `${fileBase(cfg)}.xlsx`);
 }
