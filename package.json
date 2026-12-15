@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "docx": "^9.16.2",
+    "fflate": "^0.8.4",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"

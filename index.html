@@ -85,14 +85,8 @@
           <p class="status" id="listStatus" role="status">Chưa có danh sách.</p>
           <p data-i18n="s1.privacy" class="hint privacy">Danh sách chỉ xử lý trên máy bạn, không gửi đi và không lưu lại.</p>
           <div class="edit-tools">
-            <button type="button" class="btn edit-toggle" id="btnEdit" aria-pressed="false">✏️ Chỉnh sửa thủ công: TẮT</button>
-            <button data-i18n="edit.rearrange" type="button" class="btn small" id="btnRearrange">↻ Xếp lại từ đầu</button>
-            <div class="edit-help">
-              <ul>
-                <li data-i18n-html="edit.helpBefore"><b>Trước khi xếp:</b> sửa SBD, họ tên… ngay trong bảng danh sách dưới sơ đồ nếu file đọc sai; "+ Thêm thí sinh" cho người còn thiếu; "Xoá" để bỏ dòng thừa hoặc thí sinh vắng. Khi chưa đổi chỗ bằng tay, sơ đồ tự xếp lại.</li>
-                <li data-i18n-html="edit.helpAfter"><b>Sau khi xếp:</b> bấm chỗ thứ nhất rồi chỗ thứ hai để đổi chỗ (máy tính có thể kéo thả); bấm một chỗ để sửa thông tin, đưa thí sinh ra, hoặc thêm vào chỗ trống.</li>
-              </ul>
-            </div>
+            <button type="button" class="btn edit-toggle" id="btnEdit" aria-pressed="false">Chỉnh sửa thủ công</button>
+            <p class="hint" data-i18n="edit.help">Bật để bấm vào ô của từng học sinh trên sơ đồ: đổi chỗ, sửa SBD và họ tên, hoặc xoá. Bấm "Lưu" để giữ các thay đổi và thoát.</p>
           </div>
         </section>
 
@@ -216,17 +210,28 @@
         <div class="toolbar">
           <p class="summary" id="summary" role="status"></p>
           <div class="toolbar-actions">
-            <button data-i18n="out.png" type="button" class="btn small primary" data-export="png">Tải PNG</button>
-            <button data-i18n="out.pdf" type="button" class="btn small primary" data-export="pdf">Tải PDF</button>
-            <button data-i18n="out.docx" type="button" class="btn small primary" data-export="docx">Tải Word</button>
-            <button data-i18n="out.xlsx" type="button" class="btn small primary" data-export="xlsx">Tải Excel</button>
-            <button data-i18n="out.print" type="button" class="btn small" id="btnPrint">In</button>
+            <div class="export-group" role="group" aria-labelledby="exportOneLabel">
+              <span class="export-label" id="exportOneLabel" data-i18n="out.one">Tải sơ đồ này:</span>
+              <button data-i18n="out.png" type="button" class="btn small primary" data-export="png">Tải PNG</button>
+              <button data-i18n="out.pdf" type="button" class="btn small primary" data-export="pdf">Tải PDF</button>
+              <button data-i18n="out.docx" type="button" class="btn small primary" data-export="docx">Tải Word</button>
+              <button data-i18n="out.xlsx" type="button" class="btn small primary" data-export="xlsx">Tải Excel</button>
+              <button data-i18n="out.print" type="button" class="btn small" id="btnPrint">In</button>
+            </div>
+            <div class="export-group" role="group" aria-labelledby="exportAllLabel">
+              <span class="export-label" id="exportAllLabel" data-i18n="out.all">Tải toàn bộ:</span>
+              <button data-i18n="out.zip" type="button" class="btn small primary" id="btnBatch">Tất cả phòng trong file (ZIP)</button>
+            </div>
           </div>
         </div>
-        <div class="edit-banner" data-i18n-html="out.editBanner">✏️ <b>Đang chỉnh sửa:</b> bấm 2 chỗ để đổi chỗ · bấm 1 chỗ để sửa, đưa ra hoặc thêm thí sinh · sửa danh sách ở bảng bên dưới.</div>
+        <div class="edit-banner" role="region" aria-label="Chỉnh sửa thủ công" data-i18n-aria-label="edit.region">
+          <span id="editBannerText"></span>
+          <span class="edit-banner-actions">
+            <button type="button" class="btn small primary" id="btnEditSave" data-i18n="edit.save">Lưu</button>
+            <button type="button" class="btn small" id="btnEditCancel" data-i18n="edit.cancel">Huỷ thay đổi</button>
+          </span>
+        </div>
         <div id="warnings" role="alert"></div>
-        <div id="seatEditor" class="seat-editor" hidden></div>
-        <div id="unplaced" class="unplaced" hidden></div>
         <div class="chart-wrap">
           <div class="zoom-ctl" role="group" aria-label="Phóng to, thu nhỏ sơ đồ" data-i18n-aria-label="zoom.group">
             <button type="button" class="btn tiny" id="zoomOut" title="Thu nhỏ" data-i18n-title="zoom.out">−</button>
@@ -240,7 +245,6 @@
         </div>
         <details class="list-details" id="listDetails" open>
           <summary data-i18n="out.listSummary">Danh sách thí sinh và vị trí ngồi</summary>
-          <button data-i18n="out.addStudent" type="button" class="btn small primary add-btn" id="btnAddStudent" hidden>+ Thêm thí sinh</button>
           <div class="table-wrap"><table class="list" id="listTable"></table></div>
         </details>
       </section>
@@ -251,6 +255,28 @@
       <button type="button" data-goto="setup"><span class="tab-no">2</span><span data-i18n="tabs.setup">Bố trí, cách xếp</span></button>
       <button type="button" data-goto="chart"><span class="tab-no">3</span><span data-i18n="tabs.chart">Sơ đồ</span></button>
     </nav>
+    <div id="seatPop" class="seat-pop" role="dialog" aria-modal="false" hidden></div>
+    <dialog id="batchDialog" class="batch-dialog" aria-labelledby="batchTitle">
+      <form method="dialog" class="batch-form">
+        <h2 id="batchTitle" data-i18n="batch.title">Tải toàn bộ sơ đồ (ZIP)</h2>
+        <p class="hint" id="batchIntro"></p>
+        <div class="grid2">
+          <div class="field"><label for="batchSubject" data-i18n="batch.subject">Môn kiểm tra</label><input id="batchSubject" type="text" autocomplete="off" /></div>
+          <div class="field"><label for="batchDate" data-i18n="batch.date">Ngày kiểm tra</label><input id="batchDate" type="date" /></div>
+        </div>
+        <div class="batch-table-wrap">
+          <table class="list batch-table" id="batchTable"></table>
+        </div>
+        <p class="hint" data-i18n="batch.sizeHint">Số hàng × dãy × chỗ được nhớ trên máy này theo tên phòng cho các kỳ sau. Cách xếp, cửa vào, vị trí giám thị và cách hiển thị lấy theo thiết lập hiện tại.</p>
+        <div id="batchWarn" role="alert"></div>
+        <p class="batch-progress" id="batchProgress" role="status" aria-live="polite"></p>
+        <div class="row-actions">
+          <button type="button" class="btn primary" id="batchGo" data-i18n="batch.go">Tải ZIP</button>
+          <button type="submit" class="btn" id="batchClose" data-i18n="batch.close">Đóng</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="batchHost" class="batch-host" aria-hidden="true"><div class="chart" id="batchChart"></div></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

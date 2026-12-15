@@ -176,6 +176,32 @@ textarea { resize: vertical; font-family: var(--sans); }
   z-index: 5;
 }
 .toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.export-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.export-group + .export-group { padding-left: 0.6rem; border-left: 1px solid var(--line); }
+.export-label { font-weight: 700; font-size: 0.92rem; }
+
+/* ---------- Tải toàn bộ (ZIP) ---------- */
+.batch-dialog {
+  width: min(96vw, 60rem);
+  max-height: 92vh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.batch-dialog::backdrop { background: rgb(15 23 42 / 0.45); }
+.batch-form { padding: 1rem 1.2rem 1.1rem; }
+.batch-form h2 { margin-top: 0; }
+.batch-table-wrap { max-height: 48vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 0.5rem; }
+.batch-table { width: 100%; }
+.batch-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.batch-table input { width: 4.2em; font: inherit; padding: 0.15rem 0.3rem; }
+.batch-table tr.skip td { color: var(--muted); font-style: italic; }
+.batch-table tr.short td { background: var(--warn-bg); color: var(--warn-ink); }
+.batch-table td.ok { color: var(--accent); font-weight: 600; }
+.batch-progress { font-weight: 600; min-height: 1.4em; margin: 0.6rem 0 0; }
+.batch-host { position: fixed; left: -100000px; top: 0; pointer-events: none; }
 .warn, .note { padding: 0.65rem 0.9rem; border-radius: 10px; margin-bottom: 0.5rem; }
 .warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--select); }
 .note { background: var(--accent-soft); }
@@ -350,27 +376,60 @@ textarea { resize: vertical; font-family: var(--sans); }
 
 /* ---------- Chỉnh sửa thủ công ---------- */
 .btn.edit-toggle[aria-pressed='true'] { background: var(--select); border-color: var(--select); color: #1f1300; }
-.edit-help { display: none; padding: 0.5rem 0.7rem; border-radius: 10px; border: 1px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.85rem; }
-.edit-banner { display: none; padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid var(--select); background: var(--warn-bg); color: var(--warn-ink); font-size: 0.88rem; }
-body.is-editing .edit-banner { display: block; }
-body.is-editing .edit-help { display: block; }
-.edit-help ul { margin: 0; padding-left: 1.1rem; }
-.edit-help li + li { margin-top: 0.3rem; }
+.edit-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--select);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 0.92rem;
+}
+body.is-editing .edit-banner { display: flex; }
+.edit-banner-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.edit-banner .unsaved { color: var(--danger); }
 body.is-editing .chart-scroll { border: 2px dashed var(--select); }
+.seat.pick-target { cursor: copy; }
+.chart.editing .seat.pick-target:hover { background: var(--accent-soft); outline: 3px dashed var(--accent); outline-offset: -3px; }
+
+/* Popup trên ô học sinh khi chỉnh sửa */
+.seat-pop {
+  position: fixed;
+  z-index: 40;
+  max-width: min(92vw, 24rem);
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.22);
+}
+.seat-pop::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: translateX(-50%) rotate(45deg);
+}
+.seat-pop.below::after { bottom: auto; top: -7px; transform: translateX(-50%) rotate(225deg); }
+.pop-title { font-weight: 700; margin-bottom: 0.45rem; overflow-wrap: anywhere; }
+.pop-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pop-x { margin-left: auto; }
+.pop-form label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+.pop-form input { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; min-width: 14rem; }
 .summary { margin: 0; color: var(--muted); font-size: 0.92rem; flex: 1 1 14rem; min-width: 0; }
 .summary:empty { display: none; }
-.seat-editor, .unplaced { background: var(--surface); border: 2px solid var(--select); border-radius: 12px; padding: 0.75rem 1rem; }
-.se-head { margin-bottom: 0.5rem; }
-.se-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem 0.75rem; }
-.se-grid label { display: flex; flex-direction: column; font-weight: 600; font-size: 0.9rem; gap: 0.2rem; }
-.up-title { font-weight: 600; margin-bottom: 0.5rem; }
-.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 0.3rem 0.8rem; cursor: grab; font-weight: 600; }
-.chip:hover { border-color: var(--accent); }
-.cell-input { min-width: 6em; padding: 0.3rem 0.45rem !important; }
 .btn.tiny { min-height: 32px; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
-.add-btn { margin-top: 0.6rem; }
 .hint.top { margin: -0.4rem 0 0.6rem; }
 .checks.one { grid-template-columns: 1fr; margin: 0.2rem 0 0; }
 .grid1 { display: grid; grid-template-columns: 1fr; }
@@ -486,7 +545,7 @@ table.list tr.dropout td { color: var(--muted); font-style: italic; }
     --door: #92400e; --door-bg: #fde68a; --seat-bg: #fff; --desk-bg: #f1f5f9;
   }
   body { background: #fff; }
-  .app-header, .panel, .toolbar, .summary, .edit-help, .edit-banner, .seat-editor, .unplaced, #warnings, .list-details, .toast, .zoom-ctl, .mobile-tabs { display: none !important; }
+  .app-header, .panel, .toolbar, .summary, .edit-banner, .seat-pop, #warnings, .list-details, .toast, .zoom-ctl, .mobile-tabs, .batch-host, .batch-dialog, .problem-bar { display: none !important; }
   body { height: auto !important; overflow: visible !important; display: block !important; }
   .output { overflow: visible !important; display: block !important; }
   .chart-scroll { border: 0 !important; }

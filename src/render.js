@@ -88,29 +88,33 @@ function stripHtml(side, cfg) {
   return `<div class="strip ${side}">${slot('left')}${slot('center')}${slot('right')}</div>`;
 }
 
+/**
+ * Một chỗ ngồi. Ở chế độ chỉnh sửa, mỗi chỗ là một nút bấm:
+ * ui.selected: chỗ đang mở popup; ui.picking: chỗ đang chờ chọn nơi đổi tới (các chỗ khác được tô là đích).
+ */
 function seatHtml(student, deskIdx, s, cfg, ui) {
   const key = `${deskIdx}-${s}`;
   const cls = ['seat'];
   if (!student) cls.push('empty');
   else if (student.dropout) cls.push('dropout');
-  if (ui.selected === key) cls.push('selected');
-  const drag = ui.editing ? ' draggable="true"' : '';
+  if (ui.selected === key || ui.picking === key) cls.push('selected');
+  if (ui.picking && ui.picking !== key) cls.push('pick-target');
   const tag = ui.editing ? 'button type="button"' : 'div';
   const end = ui.editing ? 'button' : 'div';
   if (!student) {
-    return `<${tag} class="${cls.join(' ')}" data-seat="${key}"${drag}><span class="nm">${t('chart.empty')}</span></${end}>`;
+    return `<${tag} class="${cls.join(' ')}" data-seat="${key}"><span class="nm">${t('chart.empty')}</span></${end}>`;
   }
   const lines = [`<span class="sbd">${esc(idText(student))}</span>`];
   // Học sinh bỏ học: giữ ghế đúng thứ tự SBD nhưng để trống, ghi "Bỏ học" thay cho tên.
   if (student.dropout) {
     lines.push(`<span class="nm">${t('chart.dropout')}</span>`);
-    return `<${tag} class="${cls.join(' ')}" data-seat="${key}"${drag}>${lines.join('')}</${end}>`;
+    return `<${tag} class="${cls.join(' ')}" data-seat="${key}">${lines.join('')}</${end}>`;
   }
   if (cfg.showName) lines.push(`<span class="nm">${esc(student.name)}</span>`);
   const extra = [];
   if (cfg.showClass && student.cls) extra.push(esc(student.cls));
   if (extra.length) lines.push(`<span class="ex">${extra.join(' · ')}</span>`);
-  return `<${tag} class="${cls.join(' ')}" data-seat="${key}"${drag}>${lines.join('')}</${end}>`;
+  return `<${tag} class="${cls.join(' ')}" data-seat="${key}">${lines.join('')}</${end}>`;
 }
 
 function line([label, value], bold) {
@@ -160,11 +164,8 @@ export function placements(layout) {
 const FIELDS = ['sbd', 'name', 'dob', 'cls'];
 const fieldLabel = (f) => t(`col.${f}`);
 
-/**
- * Bảng thí sinh. Ở chế độ chỉnh sửa, các ô là ô nhập và có nút xoá.
- * rows: thí sinh đã có chỗ (theo thứ tự chỗ) rồi đến thí sinh chưa có chỗ.
- */
-export function renderList(table, layout, unplaced, editing) {
+/** Bảng thí sinh theo thứ tự chỗ, rồi đến thí sinh chưa có chỗ (phòng thiếu chỗ). */
+export function renderList(table, layout, unplaced) {
   const placed = placements(layout);
   const items = [
     ...placed.map((p) => ({
@@ -175,68 +176,14 @@ export function renderList(table, layout, unplaced, editing) {
     ...unplaced.map((st) => ({ st, pos: t('list.unseated'), over: true })),
   ];
   if (!items.length) {
-    table.innerHTML = `<tbody><tr><td class="muted">${t('list.empty')}${editing ? t('list.emptyEdit') : ''}</td></tr></tbody>`;
+    table.innerHTML = `<tbody><tr><td class="muted">${t('list.empty')}</td></tr></tbody>`;
     return;
   }
-  const cell = (st, f) =>
-    editing
-      ? `<td><input class="cell-input" data-uid="${st.idx}" data-field="${f}" value="${esc(st[f])}" aria-label="${fieldLabel(f)}" /></td>`
-      : `<td>${esc(st[f])}</td>`;
   const body = items
     .map(
       ({ st, pos, over, drop }, i) =>
-        `<tr${over ? ' class="over"' : drop ? ' class="dropout"' : ''}><td>${i + 1}</td>${FIELDS.map((f) => cell(st, f)).join('')}<td>${esc(pos)}</td>${
-          editing ? `<td><button type="button" class="btn tiny danger" data-del="${st.idx}" title="${t('list.deleteTitle')}">${t('list.delete')}</button></td>` : ''
-        }</tr>`,
+        `<tr${over ? ' class="over"' : drop ? ' class="dropout"' : ''}><td>${i + 1}</td>${FIELDS.map((f) => `<td>${esc(st[f])}</td>`).join('')}<td>${esc(pos)}</td></tr>`,
     )
     .join('');
-  table.innerHTML = `<thead><tr><th>${t('col.no')}</th>${FIELDS.map((f) => `<th>${fieldLabel(f)}</th>`).join('')}<th>${t('col.pos')}</th>${editing ? '<th></th>' : ''}</tr></thead><tbody>${body}</tbody>`;
-}
-
-export function renderUnplaced(el, unplaced, editing) {
-  if (!editing || !unplaced.length) {
-    el.hidden = true;
-    el.innerHTML = '';
-    return;
-  }
-  el.hidden = false;
-  el.innerHTML = `<div class="up-title">${t('unplaced.title', unplaced.length)}</div>
-    <div class="chips">${unplaced
-      .map((st) => `<button type="button" class="chip" draggable="true" data-uid="${st.idx}">${esc(st.sbd ? `${st.sbd} – ` : '')}${esc(st.name || t('unplaced.noName'))}</button>`)
-      .join('')}</div>`;
-}
-
-/** Bảng sửa thông tin chỗ đang chọn (chế độ chỉnh sửa). */
-export function renderSeatEditor(el, layout, ui) {
-  if (!ui.editing || !ui.selected) {
-    el.hidden = true;
-    el.innerHTML = '';
-    return;
-  }
-  const [d, s] = ui.selected.split('-').map(Number);
-  const desk = layout.desks[d];
-  if (!desk) {
-    el.hidden = true;
-    return;
-  }
-  const st = desk.seats[s];
-  el.hidden = false;
-  const where = esc(seatLabel(desk, s, layout.seatsPerDesk));
-  if (!st) {
-    el.innerHTML = `<div class="se-head"><b>${t('se.selected')}</b> ${t('se.emptySeat', where)}</div>
-      <p class="hint">${t('se.emptyHint')}</p>
-      <div class="row-actions"><button type="button" class="btn small primary" data-act="new-here">${t('se.newHere')}</button>
-      <button type="button" class="btn small" data-act="deselect">${t('se.deselect')}</button></div>`;
-    return;
-  }
-  el.innerHTML = `<div class="se-head"><b>${t('se.selected')}</b> ${t('se.swapHint', where)}</div>
-    <div class="se-grid">${FIELDS.map(
-      (f) => `<label>${fieldLabel(f)}<input class="cell-input" data-uid="${st.idx}" data-field="${f}" value="${esc(st[f])}" /></label>`,
-    ).join('')}</div>
-    <div class="row-actions">
-      <button type="button" class="btn small" data-act="dropout">${st.dropout ? t('se.undrop') : t('se.drop')}</button>
-      <button type="button" class="btn small" data-act="unseat">${t('se.unseat')}</button>
-      <button type="button" class="btn small danger" data-act="delete">${t('se.delete')}</button>
-      <button type="button" class="btn small" data-act="deselect">${t('se.deselect')}</button>
-    </div>`;
+  table.innerHTML = `<thead><tr><th>${t('col.no')}</th>${FIELDS.map((f) => `<th>${fieldLabel(f)}</th>`).join('')}<th>${t('col.pos')}</th></tr></thead><tbody>${body}</tbody>`;
 }

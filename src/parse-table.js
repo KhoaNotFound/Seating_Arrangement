@@ -22,6 +22,7 @@ const HEADER_ALIASES = {
   cls: ['lop', 'lop hoc', 'class'],
   gender: ['gioi tinh', 'gt', 'phai', 'nam nu', 'gender', 'sex'],
   note: ['ghi chu', 'note', 'notes'],
+  room: ['phong', 'phong kt', 'phong thi', 'phong kiem tra', 'phong so', 'room', 'exam room'],
 };
 
 function matchField(cell) {
@@ -149,6 +150,7 @@ export function parseTable(rows, opts = {}) {
       cls: get(r, 'cls'),
       gender: get(r, 'gender'),
       note,
+      room: get(r, 'room'),
       dropout: isDropoutNote(note) || redName(i),
     });
   }

@@ -2,7 +2,7 @@ import './style.css';
 import { arrange, suggestLayout, clampInt, resolveSortKey, sortStudents, BALANCE_ORDERS } from './arrange.js';
 import { parseTable, textToRows } from './parse-table.js';
 import { extractMeta } from './meta.js';
-import { renderChart, renderList, renderUnplaced, renderSeatEditor, sortLabel, esc } from './render.js';
+import { renderChart, renderList, sortLabel, esc, idText } from './render.js';
 import { SAMPLE_ROWS } from './sample.js';
 import { renderOrderPreview, renderOrderTiles } from './preview.js';
 import { t, setLang, applyI18n } from './i18n.js';
@@ -44,11 +44,17 @@ const state = {
   zoom: null, // null: vừa khung; số: tỉ lệ người dùng chọn
   cfg: loadSettings(),
   students: [],
-  sheets: [],
+  sheets: [], // trang tính chọn được trong ô "Trang tính"
+  allSheets: [], // mọi trang tính của file đang mở (cho "Tải toàn bộ")
+  fileName: '',
+  sheetName: null, // trang tính đang mở; null khi danh sách lấy từ dữ liệu thử hoặc dán vào
   layout: null,
   seed: 1,
   editing: false,
-  selected: null, // "deskIdx-seatIdx"
+  editSnapshot: null, // bản sao danh sách + sơ đồ lúc bật chỉnh sửa, để "Huỷ thay đổi"
+  editChanged: false, // có thay đổi chưa lưu trong lần chỉnh sửa này
+  picking: null, // chỗ đang chờ chọn nơi đổi tới ("deskIdx-seatIdx")
+  selected: null, // chỗ đang mở popup ("deskIdx-seatIdx")
   dirty: false, // đã chỉnh sửa thủ công sơ đồ kể từ lần xếp gần nhất
   nextId: 0,
   status: () => t('s1.empty'), // dòng trạng thái mục 1, dạng hàm để đổi ngôn ngữ vẫn viết lại được
@@ -177,9 +183,6 @@ function unplaced() {
   return sortStudents(rest, resolveSortKey(state.students, state.cfg.sortKey), state.seed);
 }
 
-function findStudent(uid) {
-  return state.students.find((s) => s.idx === Number(uid));
-}
 function seatOf(student) {
   for (let d = 0; d < state.layout.desks.length; d++) {
     const s = state.layout.desks[d].seats.indexOf(student);
@@ -190,11 +193,6 @@ function seatOf(student) {
 function getSeat(key) {
   const [d, s] = key.split('-').map(Number);
   return { desk: state.layout.desks[d], s };
-}
-function newStudent() {
-  const st = { idx: state.nextId++, stt: '', sbd: '', name: '', dob: '', cls: '', gender: '', note: '', dropout: false };
-  state.students.push(st);
-  return st;
 }
 function removeStudent(st) {
   const pos = seatOf(st);
@@ -207,11 +205,9 @@ function render() {
   const { layout, cfg, students } = state;
   const rest = unplaced();
   layout.overflow = rest;
-  const ui = { editing: state.editing, selected: state.selected };
+  const ui = { editing: state.editing, selected: state.selected, picking: state.picking };
   renderChart($('#chart'), layout, cfg, ui);
-  renderList($('#listTable'), layout, rest, state.editing);
-  renderUnplaced($('#unplaced'), rest, state.editing);
-  renderSeatEditor($('#seatEditor'), layout, ui);
+  renderList($('#listTable'), layout, rest);
 
   const capacity = layout.desks.length * layout.seatsPerDesk;
   const placedCount = students.length - rest.length;
@@ -238,7 +234,13 @@ function render() {
   eb.setAttribute('aria-pressed', String(state.editing));
   eb.textContent = state.editing ? t('edit.on') : t('edit.off');
   document.body.classList.toggle('is-editing', state.editing);
-  $('#btnAddStudent').hidden = !state.editing;
+  if (state.editing) {
+    const src = state.picking && getSeat(state.picking);
+    const who = src?.desk?.seats[src.s];
+    $('#editBannerText').innerHTML = who
+      ? t('edit.picking', esc(idText(who) || who.name))
+      : t('edit.banner') + (state.editChanged ? t('edit.unsaved') : '');
+  }
   fitChart();
 }
 
@@ -307,6 +309,7 @@ function fitChart(availWidth) {
   }
   $('#zoomVal').textContent = `${Math.round(z * 100)}%`;
   $('#zoomFit').disabled = state.zoom == null;
+  positionPop();
 }
 
 /**
@@ -357,25 +360,8 @@ function placeChart(left, top) {
   }
 }
 
-/** Vẽ lại nhưng giữ con trỏ trong ô nhập đang gõ. */
-function renderKeepFocus() {
-  const a = document.activeElement;
-  const key = a?.dataset?.uid !== undefined ? { uid: a.dataset.uid, field: a.dataset.field, inList: Boolean(a.closest('#listTable')) } : null;
-  render();
-  if (key) {
-    const scope = key.inList ? '#listTable' : '#seatEditor';
-    const el = document.querySelector(`${scope} [data-uid="${key.uid}"][data-field="${key.field}"]`);
-    el?.focus();
-  }
-}
-
-/** Sau khi sửa danh sách: nếu sơ đồ chưa bị sửa tay thì xếp lại theo dữ liệu mới. */
-function afterListChange() {
-  if (!state.dirty) rearrange();
-  renderKeepFocus();
-}
-
 function confirmDiscard() {
+  if (!confirmSaveEdits()) return false;
   return !state.dirty || window.confirm(t('confirm.discard'));
 }
 
@@ -402,9 +388,9 @@ function useRows(rows, sourceLabel, red) {
   if (!students.length) {
     toast(t('load.none'), true);
     setStatus(() => t('load.failed'));
-    return;
+    return false;
   }
-  if (!confirmDiscard()) return;
+  if (!confirmDiscard()) return false;
   state.students = students;
   state.nextId = students.length;
   const withSbd = students.filter((s) => s.sbd).length;
@@ -420,6 +406,7 @@ function useRows(rows, sourceLabel, red) {
   );
   rearrange();
   render();
+  return true;
 }
 
 async function handleFile(file) {
@@ -439,7 +426,11 @@ async function handleFile(file) {
     const room = state.sheets.findIndex((s, i) => hasStudents[i] && !/^DS\d*$/i.test(s.name.trim()));
     const idx = Math.max(0, room >= 0 ? room : hasStudents.indexOf(true));
     select.value = String(idx);
-    useRows(state.sheets[idx].rows, () => t('src.file', file.name), state.sheets[idx].red);
+    if (useRows(state.sheets[idx].rows, () => t('src.file', file.name), state.sheets[idx].red)) {
+      state.allSheets = all;
+      state.fileName = file.name;
+      state.sheetName = state.sheets[idx].name;
+    }
   } catch (err) {
     console.error(err);
     if (isLoadError(err)) {
@@ -453,169 +444,227 @@ async function handleFile(file) {
 }
 
 // ---------- Chỉnh sửa thủ công trên sơ đồ ----------
-function swapSeats(a, b) {
-  const A = getSeat(a);
-  const B = getSeat(b);
-  [A.desk.seats[A.s], B.desk.seats[B.s]] = [B.desk.seats[B.s], A.desk.seats[A.s]];
-  state.dirty = true;
+// Bật chỉnh sửa: bấm vào ô của một học sinh để mở popup (đổi chỗ, sửa, xoá). Mọi thay đổi chỉ được giữ
+// khi bấm "Lưu"; "Huỷ thay đổi" trả lại danh sách và sơ đồ như lúc bật. Quên lưu thì được nhắc.
+
+function enterEdit() {
+  state.editSnapshot = structuredClone({ students: state.students, layout: state.layout, nextId: state.nextId });
+  state.editing = true;
+  state.editChanged = false;
+  state.picking = null;
+  state.selected = null;
+  render();
+  toast(t('toast.editOn'));
+  // Điện thoại: mọi thao tác chỉnh sửa nằm ở màn hình Sơ đồ.
+  if (!desktopMq.matches) gotoTab('chart');
 }
-function placeStudent(st, key) {
-  const from = seatOf(st);
-  const T = getSeat(key);
-  const occupant = T.desk.seats[T.s];
-  if (from) state.layout.desks[from[0]].seats[from[1]] = occupant; // đổi chỗ nếu thí sinh đang ngồi chỗ khác
-  T.desk.seats[T.s] = st;
-  state.dirty = true;
-}
-function firstEmptySeat() {
-  for (let d = 0; d < state.layout.desks.length; d++) {
-    const s = state.layout.desks[d].seats.indexOf(null);
-    if (s >= 0) return `${d}-${s}`;
+
+/** Thoát chỉnh sửa. save = true: giữ thay đổi; false: trả lại như lúc bật. */
+function exitEdit(save) {
+  if (!save && state.editSnapshot) {
+    state.students = state.editSnapshot.students;
+    state.layout = state.editSnapshot.layout;
+    state.nextId = state.editSnapshot.nextId;
   }
-  return null;
+  if (save && state.editChanged) state.dirty = true;
+  const changed = state.editChanged;
+  state.editing = false;
+  state.editSnapshot = null;
+  state.editChanged = false;
+  state.picking = null;
+  state.selected = null;
+  closePop();
+  render();
+  toast(save ? (changed ? t('edit.saved') : t('toast.editOff')) : t('edit.cancelled'));
+}
+
+/**
+ * Trước một thao tác cần thoát chỉnh sửa (đổi trang, nạp file, xếp lại, tải file...): nếu còn thay đổi chưa lưu
+ * thì hỏi lưu. OK: lưu rồi làm tiếp; Huỷ: ở lại chỉnh sửa, không làm thao tác đó.
+ */
+function confirmSaveEdits(message = t('edit.remind')) {
+  if (!state.editing) return true;
+  if (state.editChanged && !window.confirm(message)) return false;
+  exitEdit(true);
+  return true;
+}
+
+function markChanged() {
+  state.editChanged = true;
+}
+
+/** Đổi chỗ hai ô; ô đích trống thì là chuyển chỗ. */
+function moveOrSwap(fromKey, toKey) {
+  const A = getSeat(fromKey);
+  const B = getSeat(toKey);
+  const moved = !B.desk.seats[B.s];
+  [A.desk.seats[A.s], B.desk.seats[B.s]] = [B.desk.seats[B.s], A.desk.seats[A.s]];
+  markChanged();
+  return moved;
+}
+
+// ----- Popup trên ô học sinh -----
+const pop = () => $('#seatPop');
+function closePop() {
+  const el = pop();
+  el.hidden = true;
+  el.innerHTML = '';
+  el.dataset.seat = '';
+}
+
+/** Đặt popup ngay phía trên ô (không đủ chỗ thì phía dưới), không tràn khỏi màn hình. */
+function positionPop() {
+  const el = pop();
+  if (el.hidden) return;
+  const seat = document.querySelector(`#chart [data-seat="${el.dataset.seat}"]`);
+  if (!seat) return closePop();
+  const r = seat.getBoundingClientRect();
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const gap = 8;
+  let top = r.top - h - gap;
+  const below = top < gap;
+  if (below) top = r.bottom + gap;
+  const left = Math.min(Math.max(gap, r.left + r.width / 2 - w / 2), window.innerWidth - w - gap);
+  el.style.left = `${Math.round(left)}px`;
+  el.style.top = `${Math.round(Math.min(top, window.innerHeight - h - gap))}px`;
+  el.classList.toggle('below', below);
+}
+
+function openPop(key, mode = 'menu') {
+  const { desk, s } = getSeat(key);
+  const st = desk?.seats[s];
+  if (!st) return closePop();
+  const el = pop();
+  const who = `${esc(idText(st))}${st.name ? ` – ${esc(st.name)}` : ''}`;
+  if (mode === 'edit') {
+    el.innerHTML = `<form class="pop-form" data-form="edit">
+      <div class="pop-title">${t('pop.editTitle')}</div>
+      <label>${t('pop.sbd')}<input name="sbd" value="${esc(st.sbd)}" autocomplete="off" /></label>
+      <label>${t('pop.name')}<input name="name" value="${esc(st.name)}" autocomplete="off" /></label>
+      <div class="pop-actions">
+        <button type="submit" class="btn small primary">${t('pop.done')}</button>
+        <button type="button" class="btn small" data-pop="back">${t('pop.cancel')}</button>
+      </div>
+    </form>`;
+  } else {
+    el.innerHTML = `<div class="pop-title">${who}</div>
+      <div class="pop-actions">
+        <button type="button" class="btn small primary" data-pop="move">${t('pop.move')}</button>
+        <button type="button" class="btn small" data-pop="edit">${t('pop.edit')}</button>
+        <button type="button" class="btn small danger" data-pop="delete">${t('pop.delete')}</button>
+        <button type="button" class="btn small ghost pop-x" data-pop="close" aria-label="${t('pop.close')}">✕</button>
+      </div>`;
+  }
+  el.dataset.seat = key;
+  el.hidden = false;
+  positionPop();
+  (el.querySelector('input') || el.querySelector('button'))?.focus();
+}
+
+function selectSeat(key) {
+  state.selected = key;
+  render();
+  openPop(key);
+}
+function deselect() {
+  closePop();
+  if (state.selected) {
+    state.selected = null;
+    render();
+  }
 }
 
 function bindEditing() {
-  $('#btnEdit').addEventListener('click', () => {
-    state.editing = !state.editing;
-    state.selected = null;
-    render();
-    toast(state.editing ? t('toast.editOn') : t('toast.editOff'));
-    // Điện thoại: mọi thao tác chỉnh sửa nằm ở màn hình Sơ đồ.
-    if (state.editing && !desktopMq.matches) gotoTab('chart');
-  });
-  $('#btnRearrange').addEventListener('click', () => {
-    if (!confirmDiscard()) return;
-    rearrange();
-    render();
-    toast(t('toast.rearranged'));
+  $('#btnEdit').addEventListener('click', () => (state.editing ? exitEdit(true) : enterEdit()));
+  $('#btnEditSave').addEventListener('click', () => exitEdit(true));
+  $('#btnEditCancel').addEventListener('click', () => {
+    if (state.editChanged && !window.confirm(t('edit.confirmCancel'))) return;
+    exitEdit(false);
   });
 
-  const chart = $('#chart');
-  chart.addEventListener('click', (e) => {
+  $('#chart').addEventListener('click', (e) => {
     if (!state.editing) return;
-    const el = e.target.closest('[data-seat]');
-    if (!el) return;
-    const key = el.dataset.seat;
-    if (!state.selected) state.selected = key;
-    else if (state.selected === key) state.selected = null;
-    else {
-      swapSeats(state.selected, key);
-      state.selected = null;
-    }
-    render();
-  });
-  chart.addEventListener('dragstart', (e) => {
-    const el = e.target.closest('[data-seat]');
-    if (!state.editing || !el) return;
-    e.dataTransfer.setData('text/plain', `seat:${el.dataset.seat}`);
-    e.dataTransfer.effectAllowed = 'move';
-  });
-  chart.addEventListener('dragover', (e) => {
-    if (state.editing && e.target.closest('[data-seat]')) e.preventDefault();
-  });
-  chart.addEventListener('drop', (e) => {
-    const el = e.target.closest('[data-seat]');
-    if (!state.editing || !el) return;
-    e.preventDefault();
-    const data = e.dataTransfer.getData('text/plain');
-    if (data.startsWith('seat:')) {
-      const from = data.slice(5);
-      if (from !== el.dataset.seat) swapSeats(from, el.dataset.seat);
-    } else if (data.startsWith('stu:')) {
-      const st = findStudent(data.slice(4));
-      if (st) placeStudent(st, el.dataset.seat);
-    }
-    state.selected = null;
-    render();
-  });
-
-  const up = $('#unplaced');
-  up.addEventListener('dragstart', (e) => {
-    const chip = e.target.closest('[data-uid]');
-    if (chip) e.dataTransfer.setData('text/plain', `stu:${chip.dataset.uid}`);
-  });
-  up.addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-uid]');
-    if (!chip) return;
-    const st = findStudent(chip.dataset.uid);
-    const target = state.selected || firstEmptySeat();
-    if (!target) return toast(t('toast.noEmptySeat'), true);
-    placeStudent(st, target);
-    state.selected = null;
-    render();
-  });
-
-  // Ô nhập trong bảng sửa chỗ đang chọn: cập nhật ngay khi gõ, không xếp lại.
-  const editor = $('#seatEditor');
-  editor.addEventListener('input', (e) => {
-    const inp = e.target.closest('[data-uid][data-field]');
-    if (!inp) return;
-    const st = findStudent(inp.dataset.uid);
-    if (st) st[inp.dataset.field] = inp.value.trim();
-    renderChart($('#chart'), state.layout, state.cfg, { editing: state.editing, selected: state.selected });
-    fitChart();
-    renderList($('#listTable'), state.layout, state.layout.overflow, state.editing);
-  });
-  editor.addEventListener('click', (e) => {
-    const act = e.target.closest('[data-act]')?.dataset.act;
-    if (!act || !state.selected) return;
-    const { desk, s } = getSeat(state.selected);
-    if (act === 'deselect') state.selected = null;
-    if (act === 'unseat') {
-      desk.seats[s] = null;
-      state.dirty = true;
-      state.selected = null;
-    }
-    if (act === 'dropout') {
-      const st = desk.seats[s];
-      if (st) st.dropout = !st.dropout;
-    }
-    if (act === 'delete') {
-      const st = desk.seats[s];
-      if (st && window.confirm(t('confirm.delete', st.name || st.sbd || t('noName')))) {
-        removeStudent(st);
-        state.selected = null;
-      }
-    }
-    if (act === 'new-here') {
-      const st = newStudent();
-      desk.seats[s] = st;
-      state.dirty = true;
+    const key = e.target.closest('[data-seat]')?.dataset.seat;
+    if (!key) return;
+    if (state.picking) {
+      const from = state.picking;
+      state.picking = null;
+      if (from !== key) toast(moveOrSwap(from, key) ? t('edit.moved') : t('edit.swapped'));
       render();
-      editor.querySelector('[data-field="sbd"]')?.focus();
       return;
     }
+    const { desk, s } = getSeat(key);
+    if (!desk.seats[s] || state.selected === key) return deselect();
+    selectSeat(key);
+  });
+
+  const el = pop();
+  el.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-pop]')?.dataset.pop;
+    const key = el.dataset.seat;
+    if (!act || !key) return;
+    if (act === 'close') return deselect();
+    if (act === 'back') return openPop(key);
+    if (act === 'edit') return openPop(key, 'edit');
+    if (act === 'move') {
+      closePop();
+      state.selected = null;
+      state.picking = key;
+      render();
+      return;
+    }
+    if (act === 'delete') {
+      const { desk, s } = getSeat(key);
+      const st = desk.seats[s];
+      if (st) {
+        removeStudent(st);
+        markChanged();
+        toast(t('edit.deleted', idText(st) || st.name));
+      }
+      deselect();
+      render();
+    }
+  });
+  el.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const key = el.dataset.seat;
+    const { desk, s } = getSeat(key);
+    const st = desk.seats[s];
+    const form = new FormData(e.target);
+    const sbd = String(form.get('sbd') || '').trim();
+    const name = String(form.get('name') || '').replace(/\s+/g, ' ').trim();
+    if (st && (sbd !== st.sbd || name !== st.name)) {
+      st.sbd = sbd;
+      st.name = name;
+      markChanged();
+    }
+    deselect();
     render();
   });
 
-  // Bảng danh sách: sửa trực tiếp (trước hoặc sau khi xếp).
-  const list = $('#listTable');
-  list.addEventListener('change', (e) => {
-    const inp = e.target.closest('[data-uid][data-field]');
-    if (!inp) return;
-    const st = findStudent(inp.dataset.uid);
-    if (!st) return;
-    st[inp.dataset.field] = inp.value.trim();
-    // Đợi trình duyệt chuyển con trỏ sang ô kế tiếp rồi mới vẽ lại.
-    setTimeout(afterListChange, 0);
+  // Bấm ra ngoài popup và ngoài sơ đồ: đóng popup.
+  document.addEventListener('pointerdown', (e) => {
+    if (pop().hidden) return;
+    if (e.target.closest('#seatPop') || e.target.closest('#chart [data-seat]')) return;
+    deselect();
   });
-  list.addEventListener('click', (e) => {
-    const uid = e.target.closest('[data-del]')?.dataset.del;
-    if (uid === undefined) return;
-    const st = findStudent(uid);
-    if (st && window.confirm(t('confirm.delete', st.name || st.sbd || t('noName')))) {
-      removeStudent(st);
-      afterListChange();
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !state.editing) return;
+    if (!pop().hidden) deselect();
+    else if (state.picking) {
+      state.picking = null;
+      render();
     }
   });
-  $('#btnAddStudent').addEventListener('click', () => {
-    const st = newStudent();
-    afterListChange();
-    $('#listDetails').open = true;
-    const inp = document.querySelector(`#listTable [data-uid="${st.idx}"][data-field="sbd"]`);
-    inp?.scrollIntoView({ block: 'center' });
-    inp?.focus();
+  $('.chart-scroll').addEventListener('scroll', positionPop);
+  window.addEventListener('resize', positionPop);
+  // Quên bấm "Lưu" mà đóng hoặc tải lại trang.
+  window.addEventListener('beforeunload', (e) => {
+    if (state.editing && state.editChanged) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
   });
 }
 
@@ -660,7 +709,7 @@ function bindSettings() {
 
   $('#sheetSelect').addEventListener('change', (e) => {
     const s = state.sheets[Number(e.target.value)];
-    if (s) useRows(s.rows, () => t('src.sheet', s.name), s.red);
+    if (s && useRows(s.rows, () => t('src.sheet', s.name), s.red)) state.sheetName = s.name;
   });
   $('#btnTemplate').addEventListener('click', async () => {
     try {
@@ -671,13 +720,18 @@ function bindSettings() {
       else toast(t('problem.error'), true);
     }
   });
-  $('#btnSample').addEventListener('click', () => useRows(SAMPLE_ROWS, () => t('src.sample')));
+  const notFromFile = () => {
+    state.allSheets = [];
+    state.fileName = '';
+    state.sheetName = null;
+  };
+  $('#btnSample').addEventListener('click', () => useRows(SAMPLE_ROWS, () => t('src.sample')) && notFromFile());
   $('#btnPasteToggle').addEventListener('click', () => {
     const box = $('#pasteBox');
     box.hidden = !box.hidden;
     if (!box.hidden) $('#pasteText').focus();
   });
-  $('#btnPasteApply').addEventListener('click', () => useRows(textToRows($('#pasteText').value), () => t('src.paste')));
+  $('#btnPasteApply').addEventListener('click', () => useRows(textToRows($('#pasteText').value), () => t('src.paste')) && notFromFile());
   $('#btnClear').addEventListener('click', () => {
     if (!state.students.length || !window.confirm(t('confirm.clear'))) return;
     state.students = [];
@@ -754,11 +808,158 @@ function bindSettings() {
 }
 
 // ---------- Xuất file ----------
+// ---------- Tải toàn bộ (ZIP) ----------
+// Kích thước từng phòng nhớ theo tên phòng (chỉ là thông tin phòng học, không phải dữ liệu học sinh).
+const SIZES_KEY = 'xcn-room-sizes-v1';
+function loadSizes() {
+  try {
+    return JSON.parse(localStorage.getItem(SIZES_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+function saveSizes(sizes) {
+  try {
+    localStorage.setItem(SIZES_KEY, JSON.stringify(sizes));
+  } catch {
+    /* trình duyệt chặn lưu trữ: bỏ qua */
+  }
+}
+
+const batch = { rooms: [], sizes: {}, busy: false, mod: null };
+
+const isOpenRoom = (room) => room.name === state.sheetName;
+function batchSize(room) {
+  if (isOpenRoom(room)) return { rows: state.layout.rows, cols: state.layout.cols, seatsPerDesk: state.layout.seatsPerDesk };
+  const { cleanSize } = batch.mod;
+  return cleanSize(batch.sizes[room.roomName] || { rows: state.cfg.rows, cols: state.cfg.cols, seatsPerDesk: state.cfg.seatsPerDesk });
+}
+/** Số chỗ còn thiếu của một phòng (0 nếu đủ). */
+function batchShortage(room) {
+  if (isOpenRoom(room)) return state.layout.overflow?.length || 0;
+  return Math.max(0, room.students.length - batch.mod.capacity(batchSize(room)));
+}
+
+function renderBatch() {
+  const rooms = batch.rooms;
+  const roomCount = rooms.filter((r) => r.isRoom).length;
+  $('#batchIntro').innerHTML = t('batch.intro', esc(state.fileName), roomCount, rooms.length - roomCount);
+  const head = ['colSheet', 'colRoom', 'colCount', 'colRows', 'colCols', 'colSpd', 'colStatus'].map((k) => `<th>${t(`batch.${k}`)}</th>`).join('');
+  const body = rooms
+    .map((room, i) => {
+      if (!room.isRoom) {
+        return `<tr class="skip"><td>${esc(room.name)}</td><td colspan="5"></td><td>${t(`batch.skip.${room.reason}`)}</td></tr>`;
+      }
+      const size = batchSize(room);
+      const short = batchShortage(room);
+      const open = isOpenRoom(room);
+      const num = (field, max) =>
+        `<input type="number" min="1" max="${max}" data-room="${i}" data-field="${field}" value="${size[field]}"${open ? ' disabled' : ''} aria-label="${esc(room.roomName)} ${t(`batch.${field === 'rows' ? 'colRows' : field === 'cols' ? 'colCols' : 'colSpd'}`)}" />`;
+      const status = open ? (short ? t('batch.short', short) : t('batch.open')) : short ? t('batch.short', short) : t('batch.ok', batch.mod.capacity(size));
+      return `<tr${short ? ' class="short"' : ''}><td>${esc(room.name)}</td><td>${esc(room.roomName)}</td><td>${room.students.length}</td>
+        <td>${num('rows', 30)}</td><td>${num('cols', 20)}</td><td>${num('seatsPerDesk', 4)}</td><td${short ? '' : ' class="ok"'}>${status}</td></tr>`;
+    })
+    .join('');
+  $('#batchTable').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+  const shortRooms = rooms.filter((r) => r.isRoom && batchShortage(r)).map((r) => esc(r.roomName));
+  $('#batchWarn').innerHTML = shortRooms.length ? `<div class="warn">${t('batch.shortBlock', shortRooms.join(', '))}</div>` : '';
+  $('#batchGo').disabled = batch.busy || !roomCount || shortRooms.length > 0;
+}
+
+async function openBatch() {
+  if (!state.allSheets.length) return toast(t('batch.noFile'), true);
+  if (!confirmSaveEdits(t('batch.saveFirst', state.cfg.roomName))) return;
+  try {
+    batch.mod = await import('./batch.js');
+  } catch (err) {
+    console.error(err);
+    return showProblem('load');
+  }
+  batch.rooms = batch.mod.classifySheets(state.allSheets);
+  batch.sizes = loadSizes();
+  $('#batchSubject').value = state.cfg.subject || '';
+  $('#batchDate').value = state.cfg.examDate || '';
+  $('#batchProgress').textContent = '';
+  renderBatch();
+  $('#batchDialog').showModal();
+  if (!state.cfg.subject) $('#batchSubject').focus();
+}
+
+/** Ghi môn / ngày từ hộp thoại vào thiết lập chung và mục 2. */
+function setMeta(key, value) {
+  state.cfg[key] = value;
+  const el = document.getElementById(key);
+  if (el) el.value = value;
+  saveSettings();
+}
+
+async function runBatch() {
+  const subject = $('#batchSubject').value.trim();
+  if (!subject) {
+    toast(t('batch.needSubject'), true);
+    $('#batchSubject').focus();
+    return;
+  }
+  setMeta('subject', subject);
+  setMeta('examDate', $('#batchDate').value);
+  render();
+  batch.busy = true;
+  renderBatch();
+  const progress = $('#batchProgress');
+  try {
+    const blob = await batch.mod.buildZip({
+      rooms: batch.rooms.map((r) => (isOpenRoom(r) && state.cfg.roomName ? { ...r, roomName: state.cfg.roomName } : r)),
+      cfg: state.cfg,
+      sizes: batchSize,
+      layoutFor: (room) => (isOpenRoom(room) ? state.layout : null),
+      host: $('#batchChart'),
+      render: (el, layout, cfg) => renderChart(el, layout, cfg, {}),
+      onProgress: (done, total, room) => {
+        progress.textContent = done < total ? t('batch.progress', done, total, room) : t('batch.zipping');
+      },
+    });
+    const name = batch.mod.zipName(subject, state.fileName);
+    const { download } = await import('./export.js');
+    download(blob, name);
+    progress.textContent = t('batch.done', name, batch.rooms.filter((r) => r.isRoom).length);
+  } catch (err) {
+    console.error(err);
+    progress.textContent = '';
+    if (isLoadError(err)) showProblem('load');
+    else toast(t('batch.failed'), true);
+  } finally {
+    batch.busy = false;
+    $('#batchChart').innerHTML = '';
+    renderBatch();
+  }
+}
+
+function bindBatch() {
+  $('#btnBatch').addEventListener('click', openBatch);
+  $('#batchGo').addEventListener('click', runBatch);
+  $('#batchTable').addEventListener('change', (e) => {
+    const inp = e.target.closest('input[data-room]');
+    if (!inp) return;
+    const room = batch.rooms[Number(inp.dataset.room)];
+    const size = { ...batchSize(room), [inp.dataset.field]: Number(inp.value) };
+    batch.sizes[room.roomName] = batch.mod.cleanSize(size);
+    saveSizes(batch.sizes);
+    renderBatch();
+  });
+  $('#batchDialog').addEventListener('cancel', (e) => {
+    if (batch.busy) e.preventDefault(); // đang tạo file thì không đóng
+  });
+  $('#batchClose').addEventListener('click', (e) => {
+    if (batch.busy) e.preventDefault();
+  });
+}
+
 function bindExport() {
   document.querySelectorAll('[data-export]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const kind = btn.dataset.export;
       if (!state.students.length) return toast(t('toast.nothingToExport'), true);
+      if (!confirmSaveEdits()) return;
       btn.disabled = true;
       const old = btn.textContent;
       btn.textContent = t('export.busy');
@@ -783,6 +984,7 @@ function bindExport() {
     }),
   );
   $('#btnPrint').addEventListener('click', () => {
+    if (!confirmSaveEdits()) return;
     state.selected = null;
     render();
     window.print();
@@ -868,6 +1070,7 @@ fillInputs();
 bindSettings();
 bindEditing();
 bindExport();
+bindBatch();
 rearrange();
 render();
 

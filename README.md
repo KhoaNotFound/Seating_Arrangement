@@ -9,7 +9,7 @@ The interface is in Vietnamese by default. Use the **English** / **Tiếng Việ
 ## Features (demo version)
 
 - **Importing the list:** Excel (.xlsx, .xls), .ods or .csv files, or paste straight from Excel. The app detects the No., Candidate No., Full name (including names split into family/middle name and given name, or merged cells), Date of birth and Class columns, with Vietnamese or English headers. A template file and sample data are included.
-- **Students who dropped out:** a student whose name is in red (.xls and .xlsx files) or whose note says "Bỏ học" keeps their seat in candidate-number order, but the seat is left empty and labelled "Bỏ học" instead of the name. In manual editing mode, the mark can be added or removed per seat. Hidden and empty sheets are not offered for import, and a room sheet is opened first rather than a whole-grade "DS…" sheet.
+- **Students who dropped out:** a student whose name is in red (.xls and .xlsx files) or whose note says "Bỏ học" keeps their seat in candidate-number order, but the seat is left empty and labelled "Bỏ học" instead of the name. Hidden and empty sheets are not offered for import, and a room sheet is opened first rather than a whole-grade "DS…" sheet.
 - **Room layout:** room size in rows × columns of desks, number of desks in use, and seats per desk (default 7 rows × 3 columns × 2 seats). A button fits the number of rows to the class size.
 - **8 seat-filling orders:** one after another down columns or across rows (zigzag or same direction), plus 4 spaced-out orders that discourage copying: checkerboard, every other column, every other row, and diagonal.
 - **Even columns:** with the column orders, candidates are spread evenly across the columns (on by default). Each column is still filled top to bottom (zigzag columns bottom to top), and the empty seats end up in the back rows of every column instead of leaving one column half empty. Example: 33 candidates in 7 rows × 3 columns × 2 seats sit 11 per column, not 14, 14 and 5.
@@ -19,8 +19,9 @@ The interface is in Vietnamese by default. Use the **English** / **Tiếng Việ
 - **Illustrated filling order:** every option (columns or rows, zigzag or same direction, starting corner) has a small coloured diagram. "Preview of your room" draws your actual rows × columns, the door and the proctor desk, and numbers each desk in order.
 - **Ordering:** by candidate number, list number, given name, order in the file, or random. Seats are filled down columns or across rows (straight or zigzag), starting from the corner you choose.
 - **Markers** for the door, proctor 1's desk and where proctor 2 sits.
-- **Manual editing** (on/off button): edit, add and delete candidates before arranging; after arranging, swap seats (click or drag and drop), move candidates in or out of seats, and edit their details.
-- **Export:** PNG, PDF, Word (A4, following the standard Vietnamese "Sơ đồ bố trí chỗ ngồi học sinh" seating-chart layout), Excel, or print directly.
+- **Manual editing** (on/off button): click a candidate on the chart to open a small menu above the seat with **Move**, **Edit** and **Delete**. Move asks for a second seat: an occupied seat swaps the two candidates, an empty seat just moves them. Edit changes the candidate number and full name. Changes are kept only after clicking **Save**; **Discard changes** restores the chart, and the app reminds you to save before switching sheets, loading a file, exporting or leaving the page.
+- **Download this chart:** PNG, PDF, Word (A4, following the standard Vietnamese "Sơ đồ bố trí chỗ ngồi học sinh" seating-chart layout), Excel, or print directly.
+- **Download all charts (ZIP):** one subject per download, for every room sheet in the imported file. The ZIP is named after the subject (`So_do_cho_ngoi_<subject>_<file>.zip`) and holds one folder per sheet. Room sheets get a PDF chart; summary sheets (such as "DS6"), empty and hidden sheets get an empty folder. Each room's rows × columns × seats per desk can be set in a table and is remembered by room name for later exams; a room that is too small blocks the download until it is enlarged. Unsaved manual edits must be saved first.
 - Vietnamese and English interface, light theme by default with a dark mode, large text, and adjustable font size.
 
 ## Privacy
@@ -52,6 +53,7 @@ Every push to `main` triggers GitHub Actions ([.github/workflows/deploy.yml](.gi
 | `src/render.js` | Drawing the chart and the candidate table |
 | `src/preview.js` | Filling-order diagrams and the room preview |
 | `src/export.js` | PNG, PDF, Word and Excel export |
+| `src/batch.js` | Sorting sheets into room / summary / empty and building the ZIP of PDFs |
 | `src/i18n.js` | Vietnamese and English interface strings |
 | `src/main.js` | User interface, manual editing mode |
 

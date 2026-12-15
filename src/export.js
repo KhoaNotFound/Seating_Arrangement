@@ -11,7 +11,7 @@ export function fileBase(cfg) {
     .join('_');
 }
 
-function download(blob, name) {
+export function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -22,15 +22,18 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Chụp sơ đồ ở giao diện sáng. */
-async function captureChart(chartEl) {
+/**
+ * Chụp sơ đồ ở giao diện sáng.
+ * warm: chụp nháp một lần trước để trình duyệt nạp xong font (khi xuất hàng loạt chỉ cần ở sơ đồ đầu tiên).
+ */
+async function captureChart(chartEl, { warm = true } = {}) {
   const { toPng } = await import('html-to-image');
   const zoom = chartEl.style.zoom;
   chartEl.style.zoom = '';
   chartEl.classList.add('capturing');
   try {
     const opts = { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true };
-    await toPng(chartEl, opts); // lần đầu để trình duyệt nạp xong font
+    if (warm) await toPng(chartEl, opts);
     return await toPng(chartEl, opts);
   } finally {
     chartEl.classList.remove('capturing');
@@ -45,7 +48,13 @@ export async function exportPng(chartEl, cfg) {
 }
 
 export async function exportPdf(chartEl, cfg) {
-  const dataUrl = await captureChart(chartEl);
+  const bytes = await chartPdfBytes(chartEl);
+  download(new Blob([bytes], { type: 'application/pdf' }), `${fileBase(cfg)}.pdf`);
+}
+
+/** Sơ đồ đang vẽ trong chartEl thành một trang PDF A4 (ArrayBuffer). */
+export async function chartPdfBytes(chartEl, { warm = true } = {}) {
+  const dataUrl = await captureChart(chartEl, { warm });
   const { jsPDF } = await import('jspdf');
   // Chuyển sang JPEG để file PDF nhẹ.
   const img = await new Promise((resolve, reject) => {
@@ -70,7 +79,7 @@ export async function exportPdf(chartEl, cfg) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0);
   pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pw - w) / 2, margin, w, h);
-  pdf.save(`${fileBase(cfg)}.pdf`);
+  return pdf.output('arraybuffer');
 }
 
 /**

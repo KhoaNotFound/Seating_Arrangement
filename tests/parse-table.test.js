@@ -15,7 +15,7 @@ test('nhận diện tiêu đề nằm dưới phần tiêu đề văn bản', ()
   const { students, header } = parseTable(rows);
   assert.equal(header, true);
   assert.equal(students.length, 2);
-  assert.deepEqual(students[1], { idx: 1, stt: '2', sbd: '010002', name: 'Trần Thị Bình', dob: '05/07/2009', cls: '', gender: '', note: '', dropout: false });
+  assert.deepEqual(students[1], { idx: 1, stt: '2', sbd: '010002', name: 'Trần Thị Bình', dob: '05/07/2009', cls: '', gender: '', note: '', room: '', dropout: false });
 });
 
 test('ghép cột Họ đệm + Tên', () => {
