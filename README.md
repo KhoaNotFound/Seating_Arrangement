@@ -27,6 +27,8 @@ The interface is in Vietnamese by default. Use the **English** / **Tiếng Việ
 
 Everything runs in the browser. The student list is **never uploaded and never stored**: there is no server and no database, so reloading the page clears the list. The browser only remembers the room setup and display preferences (theme, font size, language).
 
+After the first visit, the browser also keeps a copy of the app's own files (not any student data) through a service worker, so the app still opens and works if GitHub Pages is down. When the app cannot start at all, a "Web đang bảo trì" (under maintenance) screen is shown instead of a blank or error page; a mistyped address shows a Vietnamese 404 page that returns to the app; and if part of the app fails to load while in use, a banner offers to reload the page.
+
 ## Development
 
 ```bash

@@ -6,8 +6,45 @@
     <meta name="description" content="Xếp chỗ ngồi phòng thi theo số báo danh hoặc số thứ tự, xuất sơ đồ ra PNG, PDF, Word, Excel." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Cg fill='%23fff'%3E%3Crect x='5' y='8' width='9' height='6' rx='1'/%3E%3Crect x='18' y='8' width='9' height='6' rx='1'/%3E%3Crect x='5' y='18' width='9' height='6' rx='1'/%3E%3Crect x='18' y='18' width='9' height='6' rx='1'/%3E%3C/g%3E%3C/svg%3E" />
     <title>Xếp chỗ ngồi phòng thi</title>
+    <script>
+      // App không khởi động được (tệp JS/CSS không tải được, lỗi khi chạy, hoặc quá lâu): hiện thông báo
+      // bảo trì thay cho trang trắng hay trang lỗi. main.js đặt window.__xcnReady = true khi đã chạy xong.
+      (function () {
+        function down() {
+          if (window.__xcnReady) return;
+          var el = document.getElementById('site-down');
+          if (!el || el.style.display === 'flex') return;
+          el.removeAttribute('hidden');
+          el.style.display = 'flex';
+        }
+        window.__xcnDown = down;
+        window.addEventListener(
+          'error',
+          function () {
+            if (!window.__xcnReady) setTimeout(down, 0);
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', function () {
+          if (!window.__xcnReady) setTimeout(down, 0);
+        });
+        window.addEventListener('load', function () {
+          setTimeout(down, 8000);
+        });
+      })();
+    </script>
   </head>
   <body>
+    <div id="site-down" hidden role="alert" style="position: fixed; inset: 0; z-index: 9999; background: #f8fafc; color: #0f172a; align-items: center; justify-content: center; padding: 1.5rem; font-family: system-ui, 'Segoe UI', Arial, sans-serif">
+      <div style="max-width: 32rem; text-align: center; font-size: 1.15rem; line-height: 1.6">
+        <h2 style="font-size: 1.7rem; margin: 0 0 0.75rem">Web đang bảo trì</h2>
+        <p style="margin: 0 0 1.25rem">Trang xếp chỗ ngồi phòng thi đang được bảo trì hoặc tạm thời không tải được. Vui lòng thử lại sau ít phút.</p>
+        <button type="button" onclick="location.reload()" style="font: inherit; padding: 0.6rem 1.4rem; border-radius: 0.5rem; border: 0; background: #1d4ed8; color: #fff; cursor: pointer">Thử lại</button>
+      </div>
+    </div>
+    <noscript>
+      <div style="padding: 1rem; background: #fef3c7; color: #78350f; font-size: 1.1rem; text-align: center">Trang này cần bật JavaScript trong trình duyệt để chạy.</div>
+    </noscript>
     <header class="app-header">
       <div class="brand">
         <h1 data-i18n="app.title">Xếp chỗ ngồi phòng thi</h1>

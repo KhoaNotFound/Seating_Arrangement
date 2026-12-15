@@ -411,6 +411,24 @@ table.list tr.dropout td { color: var(--muted); font-style: italic; }
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.error { background: var(--danger); color: #fff; }
+.problem-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 1rem;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-bottom: 2px solid var(--warn-ink);
+  font-weight: 600;
+}
+.problem-bar span { max-width: 60rem; }
 
 /* ---------- Điện thoại ---------- */
 .mobile-tabs { display: none; }

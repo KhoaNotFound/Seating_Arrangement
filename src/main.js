@@ -80,6 +80,31 @@ function toast(msg, isError = false) {
   toastTimer = setTimeout(() => box.classList.remove('show'), 3500);
 }
 
+// ---------- Sự cố ----------
+/** Lỗi do không tải được một phần mã của web (máy chủ đang bảo trì, mất mạng, hoặc web vừa được cập nhật). */
+function isLoadError(err) {
+  return /dynamically imported module|importing a module script failed|error loading dynamically imported module|failed to fetch|load failed|unable to preload/i.test(
+    String(err?.message || err),
+  );
+}
+
+/** Thanh thông báo sự cố ở đầu trang, có nút tải lại. kind: 'load' (không tải được) | 'error' (lỗi khi chạy). */
+function showProblem(kind) {
+  let bar = $('#problemBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'problemBar';
+    bar.className = 'problem-bar';
+    bar.setAttribute('role', 'alert');
+    document.body.prepend(bar);
+  }
+  bar.innerHTML = `<span>${t(kind === 'load' ? 'problem.load' : 'problem.error')}</span>
+    <button type="button" class="btn small primary" data-act="reload">${t('problem.reload')}</button>
+    <button type="button" class="btn small ghost" data-act="close" aria-label="${t('problem.close')}">✕</button>`;
+  bar.querySelector('[data-act="reload"]').onclick = () => location.reload();
+  bar.querySelector('[data-act="close"]').onclick = () => bar.remove();
+}
+
 /** Dòng trạng thái ở mục 1. fn trả về HTML theo ngôn ngữ hiện tại. */
 function setStatus(fn) {
   state.status = fn;
@@ -418,6 +443,11 @@ async function handleFile(file) {
     useRows(state.sheets[idx].rows, () => t('src.file', file.name), state.sheets[idx].red);
   } catch (err) {
     console.error(err);
+    if (isLoadError(err)) {
+      showProblem('load');
+      setStatus(() => t('problem.load'));
+      return;
+    }
     toast(t('load.badFile'), true);
     setStatus(() => t('load.fileError'));
   }
@@ -633,7 +663,15 @@ function bindSettings() {
     const s = state.sheets[Number(e.target.value)];
     if (s) useRows(s.rows, () => t('src.sheet', s.name), s.red);
   });
-  $('#btnTemplate').addEventListener('click', async () => (await import('./read-file.js')).downloadTemplate());
+  $('#btnTemplate').addEventListener('click', async () => {
+    try {
+      (await import('./read-file.js')).downloadTemplate();
+    } catch (err) {
+      console.error(err);
+      if (isLoadError(err)) showProblem('load');
+      else toast(t('problem.error'), true);
+    }
+  });
   $('#btnSample').addEventListener('click', () => useRows(SAMPLE_ROWS, () => t('src.sample')));
   $('#btnPasteToggle').addEventListener('click', () => {
     const box = $('#pasteBox');
@@ -737,7 +775,8 @@ function bindExport() {
         toast(t('toast.exported'));
       } catch (err) {
         console.error(err);
-        toast(t('toast.exportFailed'), true);
+        if (isLoadError(err)) showProblem('load');
+        else toast(t('toast.exportFailed'), true);
       } finally {
         btn.disabled = false;
         btn.textContent = old;
@@ -832,3 +871,26 @@ bindEditing();
 bindExport();
 rearrange();
 render();
+
+// App đã chạy được: tắt màn hình "đang bảo trì" của index.html (nếu lỡ hiện do lỗi không liên quan).
+window.__xcnReady = true;
+const downScreen = document.getElementById('site-down');
+if (downScreen) {
+  downScreen.hidden = true;
+  downScreen.style.display = '';
+}
+// Lỗi xảy ra trong lúc dùng: báo cho người dùng thay vì để nút bấm im lặng không chạy.
+// Không gọi preventDefault: để lỗi đi tiếp tới nơi gọi, nơi đó tự báo "không tải được" thay vì "file hỏng".
+window.addEventListener('vite:preloadError', () => showProblem('load'));
+window.addEventListener('error', (e) => {
+  if (e.target !== window && e.target?.tagName) return; // ảnh/tệp phụ không tải được: bỏ qua
+  if (/ResizeObserver loop/i.test(e.message || '')) return; // cảnh báo vô hại của trình duyệt
+  if (e.filename && new URL(e.filename, location.href).origin !== location.origin) return; // lỗi của tiện ích trình duyệt
+  showProblem(isLoadError(e.error || e.message) ? 'load' : 'error');
+});
+window.addEventListener('unhandledrejection', (e) => showProblem(isLoadError(e.reason) ? 'load' : 'error'));
+
+// Lưu sẵn app trong trình duyệt để vẫn mở được khi máy chủ (GitHub Pages) không phản hồi.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('service worker', err)));
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Không tìm thấy trang - Xếp chỗ ngồi phòng thi</title>
+  </head>
+  <body style="margin: 0; font-family: system-ui, 'Segoe UI', Arial, sans-serif; background: #f8fafc; color: #0f172a; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1.5rem; box-sizing: border-box">
+    <div style="max-width: 32rem; text-align: center; font-size: 1.15rem; line-height: 1.6">
+      <h1 style="font-size: 1.7rem; margin: 0 0 0.75rem">Không tìm thấy trang</h1>
+      <p style="margin: 0 0 1.25rem">Đường dẫn này không có trên web xếp chỗ ngồi phòng thi. Đang chuyển về trang chính sau <span id="sec">5</span> giây.</p>
+      <a id="home" href="/Seating_Arrangement/" style="display: inline-block; padding: 0.6rem 1.4rem; border-radius: 0.5rem; background: #1d4ed8; color: #fff; text-decoration: none">Về trang chính</a>
+    </div>
+    <script>
+      // Trang chính: thư mục /Seating_Arrangement/ nếu đường dẫn nằm trong đó; trên github.io là thư mục
+      // đầu tiên của đường dẫn (trang của dự án); còn lại là gốc tên miền.
+      var APP = '/Seating_Arrangement/';
+      var first = location.pathname.split('/')[1];
+      var home = location.pathname.indexOf(APP) === 0 ? APP : /\.github\.io$/.test(location.hostname) && first ? '/' + first + '/' : '/';
+      document.getElementById('home').href = home;
+      var left = 5;
+      var timer = setInterval(function () {
+        left -= 1;
+        document.getElementById('sec').textContent = left;
+        if (left <= 0) {
+          clearInterval(timer);
+          location.replace(home);
+        }
+      }, 1000);
+    </script>
+  </body>
+</html>
