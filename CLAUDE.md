@@ -8,10 +8,4 @@ yêu cầu chung: xếp chỗ ngồi cho học sinh theo cách hình dựa vào 
 - output: sơ đồ chỗ ngồi hiển thị thẳng trên web, có thể xuất ra png, word, pdf,... có đánh dấu vị trí cửa vào và bàn giáo viên
 - không lưu dữ liệu học sinh
 - cho phép tự chỉnh sửa trước và sau khi chạy sắp xếp, tạo 1 nút "chỉnh sửa thủ công" để bật tắt chế độ chỉnh sửa
-- do danh sách phòng thi mỗi trường khác nhau về cấu trúc tổ chứ file mặc dù cùng là file excel hay csv, nhưng nếu code cứng thì sẽ không kham nổi, nên dự định sẽ chèn thêm 1 api model gemini vào và dựng các harness để sinh ra bộ quy tắc để chuẩn với cách xếp lịch
-- các gemini api có sẵn để có thể chuyển đổi khi hết token:
- + AIzaSyDSIux5kNI6Um6NlA2Wur9Y2WHoESldh2k
- + AIzaSyDpNunDBa4jU9zRfzUF1Vsm5V4VuJnuATw
- + AIzaSyBVzH2N02I5TrF8dHFbC1qhOLK5fdcmppU
- + AIzaSyAleY1ZMwZr39OZyweDhAFhhLQ4_MYFGxI
- + AIzaSyBuMZurcuPz2x5YkGCLJbhsn1ALDqBbGqI
+- không dùng Gemini, không dùng API key: app làm nội bộ cho THCS Núi Cấm (trường chính + 2 phân hiệu), file danh sách phòng thi cùng một mẫu nên đọc theo quy tắc cố định, mọi xử lý trong trình duyệt
