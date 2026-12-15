@@ -212,7 +212,6 @@ export async function exportDocx(layout, cfg) {
           ? [
               para([run(idText(st), { bold: true, size: fs + 2 })]),
               ...(cfg.showName ? [para([run(st.name, { size: fs })])] : []),
-              ...(cfg.showDob && st.dob ? [para([run(st.dob, { size: fs - 4, italics: true })])] : []),
               ...(cfg.showClass && st.cls ? [para([run(st.cls, { size: fs - 4, italics: true })])] : []),
             ]
           : [];

@@ -108,7 +108,6 @@ function seatHtml(student, deskIdx, s, cfg, ui) {
   }
   if (cfg.showName) lines.push(`<span class="nm">${esc(student.name)}</span>`);
   const extra = [];
-  if (cfg.showDob && student.dob) extra.push(esc(student.dob));
   if (cfg.showClass && student.cls) extra.push(esc(student.cls));
   if (extra.length) lines.push(`<span class="ex">${extra.join(' · ')}</span>`);
   return `<${tag} class="${cls.join(' ')}" data-seat="${key}"${drag}>${lines.join('')}</${end}>`;

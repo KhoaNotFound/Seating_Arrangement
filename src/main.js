@@ -29,7 +29,6 @@ const DEFAULTS = {
   teacherPos: 'front-left',
   showProctor2: true,
   showName: true,
-  showDob: false,
   showClass: false,
   showDeskNo: true,
   chartFont: 17,

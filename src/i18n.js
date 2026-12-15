@@ -104,7 +104,6 @@ const vi = {
 
   's6.title': '6. Hiển thị',
   's6.name': 'Họ và tên',
-  's6.dob': 'Ngày sinh',
   's6.class': 'Lớp',
   's6.deskNo': 'Số chỗ / số bàn',
   's6.chartFont': 'Cỡ chữ sơ đồ:',
@@ -367,7 +366,6 @@ const en = {
 
   's6.title': '6. Display',
   's6.name': 'Full name',
-  's6.dob': 'Date of birth',
   's6.class': 'Class',
   's6.deskNo': 'Seat / desk number',
   's6.chartFont': 'Chart font size:',
