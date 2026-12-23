@@ -61,7 +61,8 @@ export function extractMeta(rows, headerRow = -1) {
 
     if (!meta.roomName) {
       const v = find(line, fl, /\bphong(?:\s+(?:thi|kiem tra|kt))?(?:\s+so)?\s*:|\bphong\s+(?:thi|kiem tra|kt)(?:\s+so)?(?=[\s|]+[a-z.]*\d)/);
-      const token = /^[^\s,;]+/.exec(v)?.[0] || '';
+      // "8A3 -TC", "8A3 - TC" vẫn là một mã phòng: bỏ dấu cách quanh gạch nối.
+      const token = (/^[^\s,;]+(?:\s*[-–]\s*[^\s,;\-–]+)?/.exec(v)?.[0] || '').replace(/\s*([-–])\s*/g, '$1');
       if (/\d/.test(token)) meta.roomName = token;
     }
     if (!meta.subject) {

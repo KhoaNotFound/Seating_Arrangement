@@ -58,3 +58,12 @@ test('buổi thi ở ô bên cạnh, năm học có dấu hai chấm', () => {
   assert.equal(m.session, 'Chiều');
   assert.equal(m.examName, 'Giữa kỳ II, Năm học 2026-2027');
 });
+
+test('mã phòng có dấu cách quanh gạch nối ("8A3 -TC") vẫn là một mã; "BUỔI CHIỀU" đứng riêng là buổi', () => {
+  const rows = [['BUỔI CHIỀU', '', 'Phòng KT: 8A3 -TC'], ['STT', 'SBD', 'Họ và tên']];
+  const m = extractMeta(rows, 1);
+  assert.equal(m.roomName, '8A3-TC');
+  assert.equal(m.session, 'Chiều');
+  assert.equal(extractMeta([['Phòng KT : 6A1-TC'], ['STT', 'Họ và tên']], 1).roomName, '6A1-TC');
+  assert.equal(extractMeta([['Phòng thi: 12  Môn: Toán'], ['STT', 'Họ và tên']], 1).roomName, '12');
+});
