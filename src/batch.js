@@ -1,5 +1,5 @@
 // Tải toàn bộ sơ đồ của file đang mở cho một môn: mỗi trang tính một thư mục trong file ZIP,
-// trang là phòng thi thì có sơ đồ PDF bên trong, trang khác (danh sách tổng hợp, trang trống, trang rác)
+// trang là phòng thi thì có sơ đồ Word bên trong, trang khác (danh sách tổng hợp, trang trống, trang rác)
 // để thư mục trống. Danh sách học sinh chỉ xử lý trong trình duyệt.
 import { parseTable, normalize } from './parse-table.js';
 import { extractMeta } from './meta.js';
@@ -104,9 +104,9 @@ export function zipName(subject, fileName) {
 /**
  * Tạo file ZIP.
  * rooms: kết quả classifySheets; sizes(room) -> kích thước; layoutFor(room) -> sơ đồ đã chỉnh tay hoặc null;
- * host: phần tử .chart nằm ngoài màn hình để vẽ từng sơ đồ; onProgress(done, total, roomName).
+ * onProgress(done, total, roomName).
  */
-export async function buildZip({ rooms, cfg, sizes, layoutFor, host, onProgress, render }) {
+export async function buildZip({ rooms, cfg, sizes, layoutFor, onProgress }) {
   const [{ zipSync }, ex] = await Promise.all([import('fflate'), import('./export.js')]);
   const folders = folderNames(rooms.map((r) => r.name));
   const files = {};
@@ -119,12 +119,11 @@ export async function buildZip({ rooms, cfg, sizes, layoutFor, host, onProgress,
     onProgress?.(done, targets.length, room.roomName);
     const rc = roomConfig(cfg, room, sizes(room));
     const layout = layoutFor(room) || arrange(room.students, rc);
-    render(host, layout, rc);
-    const bytes = await ex.chartPdfBytes(host, { warm: done === 0 });
-    files[`${folders[i]}/${ex.fileBase(rc)}.pdf`] = new Uint8Array(bytes);
+    const blob = await ex.docxBlob(layout, rc);
+    files[`${folders[i]}/${ex.fileBase(rc)}.docx`] = new Uint8Array(await blob.arrayBuffer());
     done++;
   }
   onProgress?.(done, targets.length, '');
-  // PDF đã nén sẵn: lưu thẳng vào ZIP cho nhanh.
+  // File Word đã nén sẵn: lưu thẳng vào ZIP cho nhanh.
   return new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' });
 }

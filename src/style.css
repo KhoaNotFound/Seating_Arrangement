@@ -201,7 +201,6 @@ textarea { resize: vertical; font-family: var(--sans); }
 .batch-table tr.short td { background: var(--warn-bg); color: var(--warn-ink); }
 .batch-table td.ok { color: var(--accent); font-weight: 600; }
 .batch-progress { font-weight: 600; min-height: 1.4em; margin: 0.6rem 0 0; }
-.batch-host { position: fixed; left: -100000px; top: 0; pointer-events: none; }
 .warn, .note { padding: 0.65rem 0.9rem; border-radius: 10px; margin-bottom: 0.5rem; }
 .warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--select); }
 .note { background: var(--accent-soft); }
@@ -545,7 +544,7 @@ table.list tr.dropout td { color: var(--muted); font-style: italic; }
     --door: #92400e; --door-bg: #fde68a; --seat-bg: #fff; --desk-bg: #f1f5f9;
   }
   body { background: #fff; }
-  .app-header, .panel, .toolbar, .summary, .edit-banner, .seat-pop, #warnings, .list-details, .toast, .zoom-ctl, .mobile-tabs, .batch-host, .batch-dialog, .problem-bar { display: none !important; }
+  .app-header, .panel, .toolbar, .summary, .edit-banner, .seat-pop, #warnings, .list-details, .toast, .zoom-ctl, .mobile-tabs, .batch-dialog, .problem-bar { display: none !important; }
   body { height: auto !important; overflow: visible !important; display: block !important; }
   .output { overflow: visible !important; display: block !important; }
   .chart-scroll { border: 0 !important; }

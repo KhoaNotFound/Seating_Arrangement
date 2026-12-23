@@ -87,6 +87,11 @@ export async function chartPdfBytes(chartEl, { warm = true } = {}) {
  * giữa các dãy có lối đi; cửa vào là chỗ hở trên tường, kèm bàn giám thị 1 và vị trí giám thị 2.
  */
 export async function exportDocx(layout, cfg) {
+  download(await docxBlob(layout, cfg), `${fileBase(cfg)}.docx`);
+}
+
+/** File Word của sơ đồ (dùng cho tải riêng và tải toàn bộ). */
+export async function docxBlob(layout, cfg) {
   const d = await import('docx');
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation, BorderStyle, ShadingType, VerticalAlign, HeightRule, TableLayoutType } = d;
 
@@ -293,7 +298,7 @@ export async function exportDocx(layout, cfg) {
       { properties: { page: { size: { orientation: PageOrientation.PORTRAIT }, margin } }, children: list },
     ],
   });
-  download(await Packer.toBlob(doc), `${fileBase(cfg)}.docx`);
+  return Packer.toBlob(doc);
 }
 
 export async function exportXlsx(layout, cfg) {

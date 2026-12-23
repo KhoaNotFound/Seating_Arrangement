@@ -21,7 +21,7 @@ The interface is in Vietnamese by default. Use the **English** / **Tiếng Việ
 - **Markers** for the door, proctor 1's desk and where proctor 2 sits.
 - **Manual editing** (on/off button): click a candidate on the chart to open a small menu above the seat with **Move**, **Edit** and **Delete**. Move asks for a second seat: an occupied seat swaps the two candidates, an empty seat just moves them. Edit changes the candidate number and full name. Changes are kept only after clicking **Save**; **Discard changes** restores the chart, and the app reminds you to save before switching sheets, loading a file, exporting or leaving the page.
 - **Download this chart:** PNG, PDF, Word (A4, following the standard Vietnamese "Sơ đồ bố trí chỗ ngồi học sinh" seating-chart layout), Excel, or print directly.
-- **Download all charts (ZIP):** one subject per download, for every room sheet in the imported file. The ZIP is named after the subject (`So_do_cho_ngoi_<subject>_<file>.zip`) and holds one folder per sheet. Room sheets get a PDF chart; summary sheets (such as "DS6"), empty and hidden sheets get an empty folder. Each room's rows × columns × seats per desk can be set in a table and is remembered by room name for later exams; a room that is too small blocks the download until it is enlarged. Unsaved manual edits must be saved first.
+- **Download all charts (ZIP):** one subject per download, for every room sheet in the imported file. The ZIP is named after the subject (`So_do_cho_ngoi_<subject>_<file>.zip`) and holds one folder per sheet. Room sheets get a Word chart (.docx, the same layout as the single Word download); summary sheets (such as "DS6"), empty and hidden sheets get an empty folder. Each room's rows × columns × seats per desk can be set in a table and is remembered by room name for later exams; a room that is too small blocks the download until it is enlarged. Unsaved manual edits must be saved first.
 - Vietnamese and English interface, light theme by default with a dark mode, large text, and adjustable font size.
 
 ## Privacy
@@ -53,7 +53,7 @@ Every push to `main` triggers GitHub Actions ([.github/workflows/deploy.yml](.gi
 | `src/render.js` | Drawing the chart and the candidate table |
 | `src/preview.js` | Filling-order diagrams and the room preview |
 | `src/export.js` | PNG, PDF, Word and Excel export |
-| `src/batch.js` | Sorting sheets into room / summary / empty and building the ZIP of PDFs |
+| `src/batch.js` | Sorting sheets into room / summary / empty and building the ZIP of Word charts |
 | `src/i18n.js` | Vietnamese and English interface strings |
 | `src/main.js` | User interface, manual editing mode |
 

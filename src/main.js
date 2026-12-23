@@ -912,8 +912,6 @@ async function runBatch() {
       cfg: state.cfg,
       sizes: batchSize,
       layoutFor: (room) => (isOpenRoom(room) ? state.layout : null),
-      host: $('#batchChart'),
-      render: (el, layout, cfg) => renderChart(el, layout, cfg, {}),
       onProgress: (done, total, room) => {
         progress.textContent = done < total ? t('batch.progress', done, total, room) : t('batch.zipping');
       },
@@ -929,7 +927,6 @@ async function runBatch() {
     else toast(t('batch.failed'), true);
   } finally {
     batch.busy = false;
-    $('#batchChart').innerHTML = '';
     renderBatch();
   }
 }
